@@ -1,0 +1,282 @@
+# Reglas de cruce entre encuesta y test (se ejecutan cuando se cargan las dos bases). Fuentes: GR = guía de bases de ruido, IR = instructivo 15, DA/DE = diccionarios (fila),
+# DR = diagnóstico de ruido (preguntas P-01 a P-26). Generadas a partir de esas fuentes y revisadas a mano.
+reglas:
+- id: XA_TEST_FALTANTE
+  descripcion: Cada encuesta de adultos tiene su test de sueño (cruce por documento)
+  tipo: cruce
+  variables: &id001
+  - Identificación
+  parametros:
+    alcance: lote
+    base: enc_adultos
+    par: test_adultos
+    llave: Identificación
+    modo: par_faltante
+    etiqueta: Test de sueño
+    esperado: test de sueño con el mismo documento
+    explicacion: la encuesta no tiene test de sueño cargado con el mismo documento
+  severidad: alerta
+  fuentes:
+  - &id002
+    doc: GR
+    ubicacion: Bases de test de sueño, variable No_Acta
+    nota: verificar que el número de acta sea el mismo que la encuesta de percepción
+  - doc: DR
+    ubicacion: Cruce encuesta–test
+  accion: Verificar si falta digitar el test o si el documento está mal escrito.
+  poblaciones: &id003
+  - enc_adultos
+  - test_adultos
+- id: XA_ENCUESTA_FALTANTE
+  descripcion: Cada test de adultos tiene su encuesta (cruce por documento)
+  tipo: cruce
+  variables: *id001
+  parametros:
+    alcance: lote
+    base: enc_adultos
+    par: test_adultos
+    llave: Identificación
+    modo: base_faltante
+    etiqueta: Encuesta
+    esperado: encuesta con el mismo documento
+    explicacion: el test no tiene encuesta cargada con el mismo documento
+  severidad: error
+  fuentes:
+  - *id002
+  accion: Verificar en el aplicativo las dos encuestas de la persona.
+  poblaciones: *id003
+- id: XA_ACTA
+  descripcion: El test de adultos tiene el mismo número de acta que su encuesta
+  tipo: cruce
+  variables: *id001
+  parametros:
+    alcance: lote
+    base: enc_adultos
+    par: test_adultos
+    llave: Identificación
+    modo: igual
+    var_base: No_Acta
+    var_par: No_Acta
+    etiqueta: No_Acta
+    explicacion: el acta del test es distinta a la de la encuesta
+  severidad: error
+  fuentes:
+  - *id002
+  - doc: DR
+    ubicacion: Preguntas, P-22
+  accion: Corregir el acta en la base que tenga el error.
+  poblaciones: *id003
+- id: XA_FECHA
+  descripcion: El test de adultos tiene la misma fecha que su encuesta
+  tipo: cruce
+  estado: provisional
+  variables: *id001
+  parametros:
+    alcance: lote
+    base: enc_adultos
+    par: test_adultos
+    llave: Identificación
+    modo: igual
+    fecha: true
+    var_base: Fecha_Encuesta
+    var_par: Fecha_Encuesta
+    etiqueta: Fecha_Encuesta
+    explicacion: el test tiene una fecha distinta a la de la encuesta
+  severidad: alerta
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas, P-21
+  accion: Verificar en el aplicativo las dos encuestas de la persona.
+  poblaciones: *id003
+- id: XA_NACIMIENTO
+  descripcion: El test y la encuesta de adultos tienen la misma fecha de nacimiento
+  tipo: cruce
+  variables: *id001
+  parametros:
+    alcance: lote
+    base: enc_adultos
+    par: test_adultos
+    llave: Identificación
+    modo: igual
+    fecha: true
+    var_base: Fecha_Nacimiento
+    var_par: Fecha_Nacimiento
+    etiqueta: Fecha_Nacimiento
+    explicacion: la fecha de nacimiento no coincide entre la encuesta y el test
+  severidad: alerta
+  fuentes:
+  - *id002
+  accion: Verificar en el aplicativo las dos encuestas de la persona.
+  poblaciones: *id003
+- id: XA_SEXO
+  descripcion: El test y la encuesta de adultos tienen el mismo sexo
+  tipo: cruce
+  variables: *id001
+  parametros:
+    alcance: lote
+    base: enc_adultos
+    par: test_adultos
+    llave: Identificación
+    modo: igual
+    var_base: Sexo
+    var_par: Sexo
+    etiqueta: Sexo
+    explicacion: el sexo no coincide entre la encuesta y el test
+  severidad: alerta
+  fuentes:
+  - *id002
+  accion: Verificar en el aplicativo las dos encuestas de la persona.
+  poblaciones: *id003
+- id: XA_HORAS_SUENO
+  descripcion: Las horas de sueño del test son menos que las horas de permanencia en la vivienda de la encuesta
+  tipo: cruce
+  estado: provisional
+  variables: *id001
+  parametros:
+    alcance: lote
+    base: enc_adultos
+    par: test_adultos
+    llave: Identificación
+    modo: comparacion
+    var_base: Horas_permanencia_UH
+    var_par: P4_Horas_Dormir
+    operador: <
+    especiales:
+    - 999
+    etiqueta: P4_Horas_Dormir
+    explicacion: duerme más horas de las que permanece en la vivienda
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P4_Horas_Dormir
+    nota: debe ser menor a Horas_permanencia_UH de la encuesta
+  - doc: DR
+    ubicacion: Preguntas, P-23
+  accion: Verificar en el aplicativo las dos encuestas de la persona.
+  poblaciones: *id003
+- id: XE_TEST_FALTANTE
+  descripcion: Cada encuesta de adolescentes tiene su test de sueño (cruce por documento)
+  tipo: cruce
+  variables: &id004
+  - Identificación
+  parametros:
+    alcance: lote
+    base: enc_adolescentes
+    par: test_adolescentes
+    llave: Identificación
+    modo: par_faltante
+    etiqueta: Test de sueño
+    esperado: test de sueño con el mismo documento
+    explicacion: la encuesta no tiene test de sueño cargado con el mismo documento
+  severidad: alerta
+  fuentes:
+  - &id005
+    doc: GR
+    ubicacion: Bases de test de sueño, variable No_Acta
+    nota: verificar que el número de acta sea el mismo que la encuesta de percepción
+  - doc: DR
+    ubicacion: Cruce encuesta–test
+  accion: Verificar si falta digitar el test o si el documento está mal escrito.
+  poblaciones: &id006
+  - enc_adolescentes
+  - test_adolescentes
+- id: XE_ENCUESTA_FALTANTE
+  descripcion: Cada test de adolescentes tiene su encuesta (cruce por documento)
+  tipo: cruce
+  variables: *id004
+  parametros:
+    alcance: lote
+    base: enc_adolescentes
+    par: test_adolescentes
+    llave: Identificación
+    modo: base_faltante
+    etiqueta: Encuesta
+    esperado: encuesta con el mismo documento
+    explicacion: el test no tiene encuesta cargada con el mismo documento
+  severidad: error
+  fuentes:
+  - *id005
+  accion: Verificar en el aplicativo las dos encuestas de la persona.
+  poblaciones: *id006
+- id: XE_ACTA
+  descripcion: El test de adolescentes tiene el mismo número de acta que su encuesta
+  tipo: cruce
+  variables: *id004
+  parametros:
+    alcance: lote
+    base: enc_adolescentes
+    par: test_adolescentes
+    llave: Identificación
+    modo: igual
+    var_base: No_Acta
+    var_par: No_Acta
+    etiqueta: No_Acta
+    explicacion: el acta del test es distinta a la de la encuesta
+  severidad: error
+  fuentes:
+  - *id005
+  - doc: DR
+    ubicacion: Preguntas, P-22
+  accion: Corregir el acta en la base que tenga el error.
+  poblaciones: *id006
+- id: XE_FECHA
+  descripcion: El test de adolescentes tiene la misma fecha que su encuesta
+  tipo: cruce
+  estado: provisional
+  variables: *id004
+  parametros:
+    alcance: lote
+    base: enc_adolescentes
+    par: test_adolescentes
+    llave: Identificación
+    modo: igual
+    fecha: true
+    var_base: Fecha_Encuesta
+    var_par: Fecha_Encuesta
+    etiqueta: Fecha_Encuesta
+    explicacion: el test tiene una fecha distinta a la de la encuesta
+  severidad: alerta
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas, P-21
+  accion: Verificar en el aplicativo las dos encuestas de la persona.
+  poblaciones: *id006
+- id: XE_NACIMIENTO
+  descripcion: El test y la encuesta de adolescentes tienen la misma fecha de nacimiento
+  tipo: cruce
+  variables: *id004
+  parametros:
+    alcance: lote
+    base: enc_adolescentes
+    par: test_adolescentes
+    llave: Identificación
+    modo: igual
+    fecha: true
+    var_base: Fecha_Nacimiento
+    var_par: Fecha_Nacimiento
+    etiqueta: Fecha_Nacimiento
+    explicacion: la fecha de nacimiento no coincide entre la encuesta y el test
+  severidad: alerta
+  fuentes:
+  - *id005
+  accion: Verificar en el aplicativo las dos encuestas de la persona.
+  poblaciones: *id006
+- id: XE_SEXO
+  descripcion: El test y la encuesta de adolescentes tienen el mismo sexo
+  tipo: cruce
+  variables: *id004
+  parametros:
+    alcance: lote
+    base: enc_adolescentes
+    par: test_adolescentes
+    llave: Identificación
+    modo: igual
+    var_base: Sexo
+    var_par: Sexo
+    etiqueta: Sexo
+    explicacion: el sexo no coincide entre la encuesta y el test
+  severidad: alerta
+  fuentes:
+  - *id005
+  accion: Verificar en el aplicativo las dos encuestas de la persona.
+  poblaciones: *id006

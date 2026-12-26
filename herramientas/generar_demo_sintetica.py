@@ -14,8 +14,14 @@ Cómo se construyen:
 5. Se siembran errores a propósito en una parte de los registros, para que la demostración muestre
    hallazgos de cada severidad.
 
+6. Temática ruido: el test de sueño de cada persona se genera a partir de su encuesta sintética
+   (mismo documento, nombre, fechas, sexo, acta y territorio), como en las bases reales; luego se
+   siembran errores de cruce (tests faltantes, acta o fecha distinta).
+
 Uso:
   python herramientas/generar_demo_sintetica.py PLANTILLA_M5.xlsx PLANTILLA_5A14.xlsx PLANTILLA_60.xlsx --salida datos_demostracion
+  python herramientas/generar_demo_sintetica.py --tematica ruido ENC_ADULTOS.xlsx TEST_ADULTOS.xlsx ENC_ADOLESC.xlsx TEST_ADOLESC.xlsx --salida demo_ruido
+  (en ruido, cada test va inmediatamente después de su encuesta)
 """
 from __future__ import annotations
 
@@ -38,17 +44,32 @@ from larrem.normalizacion import construir_celda  # noqa: E402
 from larrem.reglas import (IMPLEMENTACIONES, INCUMPLE, NO_EVALUABLE, Contexto, RegistroDatos,  # noqa: E402
                            variables_requeridas)
 
-FILAS = {"menores5": 150, "5a14": 100, "mayores60": 150}
+FILAS = {"menores5": 150, "5a14": 100, "mayores60": 150, "enc_adultos": 120, "enc_adolescentes": 100}
 NOMBRE = {"menores5": "DEMO_1. LARREM_AIRE_MENORES5_SINTETICA.xlsx",
           "5a14": "DEMO_2. LARREM_AIRE_5-14ANIOS_SINTETICA.xlsx",
-          "mayores60": "DEMO_3. LARREM_AIRE_MAYORES60_SINTETICA.xlsx"}
-EDAD = {"menores5": ("meses", 2, 59), "5a14": ("anios", 5, 14), "mayores60": ("anios", 60, 92)}
+          "mayores60": "DEMO_3. LARREM_AIRE_MAYORES60_SINTETICA.xlsx",
+          "enc_adultos": "DEMO_R1. LARREM_RUIDO_ENCUESTA_ADULTOS_SINTETICA.xlsx",
+          "test_adultos": "DEMO_R2. LARREM_RUIDO_TEST_SUENO_ADULTOS_SINTETICA.xlsx",
+          "enc_adolescentes": "DEMO_R3. LARREM_RUIDO_ENCUESTA_ADOLESCENTES_SINTETICA.xlsx",
+          "test_adolescentes": "DEMO_R4. LARREM_RUIDO_TEST_SOMNOLENCIA_ADOLESCENTES_SINTETICA.xlsx"}
+ID_BASE = {"menores5": 0, "5a14": 2000, "mayores60": 4000, "enc_adultos": 10000, "test_adultos": 12000,
+           "enc_adolescentes": 14000, "test_adolescentes": 16000}
+EDAD = {"menores5": ("meses", 2, 59), "5a14": ("anios", 5, 14), "mayores60": ("anios", 60, 92),
+        "enc_adultos": ("anios", 18, 64), "test_adultos": ("anios", 18, 64),
+        "enc_adolescentes": ("anios", 11, 17), "test_adolescentes": ("anios", 11, 17)}
 INICIO, FIN = date(2026, 1, 1), date(2026, 6, 30)
 
 GEO = ["Subred", "Zona_Urbana", "Localidad", "N_UPZ", "Nombre_UPZ", "Barrio", "Otro_Barrio", "Estrato"]
-COLEGIO = ["P4_Colegio", "P4_Dirección_Colegio", "P4_Localidad_Colegio", "P4_Num_UPZ_Colegio",
-           "P4_UPZ_Colegio", "P4_Barrio_Colegio", "P4_Otro_Barrio_Colegio"]
-NOMBRES = {"Nombre_Menor", "Nombre_adulto", "Nombre_Encuestado"}
+# Columnas del colegio por temática: nombre, dirección, localidad, número UPZ, nombre UPZ, barrio, otro barrio
+COLEGIO_POR_TEMATICA = {
+    "aire": ["P4_Colegio", "P4_Dirección_Colegio", "P4_Localidad_Colegio", "P4_Num_UPZ_Colegio",
+             "P4_UPZ_Colegio", "P4_Barrio_Colegio", "P4_Otro_Barrio_Colegio"],
+    "ruido": ["P1_2_Institución_Educativa", "P1_2_Dirección_Institución", "P1_2_Localidad_Institución", "P1_2_Num_UPZ_Institución",
+              "P1_2_UPZ_Institución", "P1_2_Barrio_Institución", "P1_2_Otro_Barrio_Institución"],
+}
+ASISTE = {"aire": "P3_Asiste_Colegio", "ruido": "P1_1_Asiste_Colegio"}
+COLEGIO = COLEGIO_POR_TEMATICA["aire"]
+NOMBRES = {"Nombre_Menor", "Nombre_adulto", "Nombre_Encuestado", "Nombre_Estudiante"}
 CAMPO = {"Encuestador", "Supervisor", "Digitador"}
 IDENT = {"Identificación", "Identificación_Encuestado", "Identificacion_Encuestado"}
 CORREOS = {"Correo_Electronico", "Correo_Electronico1"}
@@ -58,12 +79,23 @@ OBSERVACIONES = ["Sin observaciones adicionales.", "Se brinda educación sobre v
                  "Se orienta sobre consulta médica por síntomas respiratorios.",
                  "Se canaliza a la EAPB por síntomas respiratorios persistentes.",
                  "Estado nutricional reportado por el cuidador; se orienta a control de crecimiento y desarrollo."]
+OBSERVACIONES_RUIDO = ["Sin observaciones adicionales.", "Se brindan recomendaciones de higiene del sueño.",
+                       "Se dejan recomendaciones para disminuir la exposición a ruido en la vivienda.",
+                       "Se recomienda moderar el volumen de los audífonos.",
+                       "Se dejan recomendaciones para desestimular el consumo de tabaco.",
+                       "Se orienta sobre consulta por disminución de la audición."]
 VIAS = ["CL", "KR", "AK", "DG", "TV", "AC"]
 EXCLUIR_REPARACION = {"unicidad", "consistencia_grupo", "revision"}
 
 
 class Generador:
     def __init__(self, tem, plantilla: Path, semilla: int) -> None:
+        global COLEGIO
+        COLEGIO = COLEGIO_POR_TEMATICA.get(tem.codigo, COLEGIO_POR_TEMATICA["aire"])
+        self.asiste = ASISTE.get(tem.codigo, "P3_Asiste_Colegio")
+        self.observaciones = OBSERVACIONES_RUIDO if tem.codigo == "ruido" else OBSERVACIONES
+        self.pareja: list[dict] | None = None
+        self.compartidas: set[str] = set()
         self.tem = tem
         self.rnd = random.Random(semilla)
         ap = preparar_archivo(tem, plantilla)
@@ -88,7 +120,8 @@ class Generador:
             self.pool[v] = [k for k, _ in vals]
             self.pesos[v] = [n for _, n in vals]
         # Combinaciones geográficas (territorio) y valor más común de colegio cuando no asiste
-        self.siglas = next((r.parametros["opciones"]["siglas"] for r in tem.reglas if r.id == "COM_ACTA_SUBRED"), {})
+        self.siglas = next((r.parametros["opciones"]["siglas"] for r in tem.reglas
+                            if r.id.endswith("ACTA_SUBRED") and r.parametros.get("opciones", {}).get("siglas")), {})
         self.geo = [tuple(rg.valores[g].original if g in rg.valores else None for g in GEO if g in self.vars)
                     for rg in plantilla_regs
                     if "Subred" in rg.valores and rg.valores["Subred"].texto in self.siglas
@@ -98,11 +131,10 @@ class Generador:
         for v in COLEGIO:
             if v in self.vars:
                 cnt = Counter(rg.valores[v].original for rg in plantilla_regs
-                              if "P3_Asiste_Colegio" in rg.valores and rg.valores["P3_Asiste_Colegio"].texto != "1"
+                              if self.asiste in rg.valores and rg.valores[self.asiste].texto != "1"
                               and not rg.valores[v].vacia)
                 self.colegio_no[v] = cnt.most_common(1)[0][0] if cnt else 999
         self.colegios = self._colegios()
-        self.siglas = next((r.parametros["opciones"]["siglas"] for r in tem.reglas if r.id == "COM_ACTA_SUBRED"), {})
         self.direcciones: set[str] = set()
 
     # ------------------------------------------------------------ valores inventados
@@ -124,16 +156,16 @@ class Generador:
         out = []
         for i in range(1, 13):
             g = dict(zip(self.geo_vars, self.rnd.choice(self.geo)))
-            out.append({"P4_Colegio": f"COLEGIO DEMO {i:02d}",
-                        "P4_Dirección_Colegio": f"{self.rnd.choice(VIAS)} {self.rnd.randint(1, 180)} # {self.rnd.randint(1, 120)} - {self.rnd.randint(2, 98)}",
-                        "P4_Localidad_Colegio": g.get("Localidad"), "P4_Num_UPZ_Colegio": g.get("N_UPZ"),
-                        "P4_UPZ_Colegio": g.get("Nombre_UPZ"), "P4_Barrio_Colegio": g.get("Barrio"),
-                        "P4_Otro_Barrio_Colegio": 999})
+            nom, dire, loc, nupz, upz, barrio, otro = COLEGIO
+            out.append({nom: f"COLEGIO DEMO {i:02d}",
+                        dire: f"{self.rnd.choice(VIAS)} {self.rnd.randint(1, 180)} # {self.rnd.randint(1, 120)} - {self.rnd.randint(2, 98)}",
+                        loc: g.get("Localidad"), nupz: g.get("N_UPZ"), upz: g.get("Nombre_UPZ"), barrio: g.get("Barrio"),
+                        otro: 999})
         return out
 
     def _personal(self, v: str, i: int, fila: dict):
         if v == self.pob.variable_id:
-            return 800000 + {"menores5": 0, "5a14": 2000, "mayores60": 4000}[self.pob.codigo] + i
+            return 800000 + ID_BASE.get(self.pob.codigo, 20000) + i
         if v == self.pob.variable_acta:
             sig = self.siglas.get(str(fila.get("Subred")), "E")
             return f"{self.pob.firma.prefijo_acta}{sig}{self.rnd.randint(100000, 999999)}"
@@ -150,7 +182,7 @@ class Generador:
         if v in CORREOS:
             return f"demo.usuario{i:04d}@example.com"
         if v == "Observaciones":
-            return self.rnd.choice(OBSERVACIONES)
+            return self.rnd.choice(self.observaciones)
         return None
 
     # ------------------------------------------------------------ registros
@@ -188,13 +220,15 @@ class Generador:
         if "Edad" in self.vars:
             fila["Edad"] = anios
         # colegio
-        if "P4_Colegio" in self.vars:
-            if str(fila.get("P3_Asiste_Colegio")) == "1":
+        if COLEGIO[0] in self.vars:
+            if str(fila.get(self.asiste)) == "1":
                 fila.update({k: v for k, v in self.rnd.choice(self.colegios).items() if k in self.vars})
             else:
                 fila.update({k: self.colegio_no[k] for k in COLEGIO if k in self.vars})
         fila["Dirección"] = self._direccion()
         fila[self.pob.variable_acta] = self._personal(self.pob.variable_acta, i, fila)
+        if self.pareja is not None:  # test de la misma persona: datos compartidos con su encuesta
+            fila.update({v: self.pareja[i - 1][v] for v in self.compartidas if v in self.pareja[i - 1]})
         return fila
 
     def candidatos(self, v: str, esperado: str, i: int) -> list:
@@ -222,7 +256,7 @@ class Generador:
                   and r.tipo not in EXCLUIR_REPARACION and r.parametros.get("alcance") != "lote"]
         self._reglas = reglas
         protegidas = {self.pob.variable_id, self.pob.variable_acta, "Fecha_Encuesta", "Fecha_Nacimiento",
-                      "Edad", "Edad_Meses"} | set(COLEGIO)
+                      "Edad", "Edad_Meses"} | set(COLEGIO) | self.compartidas
         for _ in range(rondas):
             cambios = 0
             for r in reglas:
@@ -323,10 +357,10 @@ class Generador:
         a, b = self.rnd.sample(regs, 2)
         b.valores[self.pob.variable_acta] = a.valores[self.pob.variable_acta]
         sembrados += 1
-        con_colegio = [rg for rg in regs if "P4_Colegio" in rg.valores and rg.valores["P4_Colegio"].texto.startswith("COLEGIO DEMO")]
+        con_colegio = [rg for rg in regs if COLEGIO[0] in rg.valores and rg.valores[COLEGIO[0]].texto.startswith("COLEGIO DEMO")]
         if len(con_colegio) > 3:
             rg = self.rnd.choice(con_colegio)
-            rg.valores["P4_Dirección_Colegio"] = construir_celda(f"KR {self.rnd.randint(1, 99)} # {self.rnd.randint(1, 99)} - {self.rnd.randint(2, 98)}")
+            rg.valores[COLEGIO[1]] = construir_celda(f"KR {self.rnd.randint(1, 99)} # {self.rnd.randint(1, 99)} - {self.rnd.randint(2, 98)}")
             sembrados += 1
         # errores típicos de digitación
         for reg in self.rnd.sample(regs, 2):
@@ -335,7 +369,31 @@ class Generador:
                 sembrados += 1
         return sembrados
 
+    def emparejar(self, encuesta: "Generador", regs_encuesta: list[RegistroDatos]) -> int:
+        """Prepara el test a partir de la encuesta sintética de la misma persona."""
+        self.compartidas = (set(self.vars) & set(encuesta.vars)) - {self.pob.variable_id, "Observaciones"}
+        self.pareja = [{v: c.original for v, c in rg.valores.items()} for rg in regs_encuesta]
+        return len(self.pareja)
+
+    def sembrar_cruce(self, regs: list[RegistroDatos]) -> list[RegistroDatos]:
+        """Errores de cruce: tests faltantes, un acta distinta y fechas distintas a la encuesta."""
+        regs = list(regs)
+        for _ in range(3):
+            regs.pop(self.rnd.randrange(len(regs)))
+        a = self.rnd.choice(regs)
+        acta = a.valores[self.pob.variable_acta].texto
+        a.valores[self.pob.variable_acta] = construir_celda(acta[:-1] + str((int(acta[-1]) + 1) % 10))
+        for rg in self.rnd.sample(regs, 2):
+            f = rg.valores["Fecha_Encuesta"].original
+            if isinstance(f, (date, datetime)):
+                rg.valores["Fecha_Encuesta"] = construir_celda(f + timedelta(days=2))
+        for i, rg in enumerate(regs):
+            rg.indice, rg.fila_excel = i, self.ap.hoja.fila_encabezado + 1 + i
+        return regs
+
     def generar(self, n: int) -> list[RegistroDatos]:
+        if self.pareja is not None:
+            n = len(self.pareja)
         filas = [self.fila_inicial(i + 1) for i in range(n)]
         enc = self.ap.hoja.fila_encabezado
         regs = [RegistroDatos(indice=i, archivo="sintetica", hoja=self.ap.hoja.hoja, fila_excel=enc + 1 + i,
@@ -346,6 +404,8 @@ class Generador:
                        variables_disponibles=set(self.vars), variable_fecha=self.pob.variable_fecha)
         self.reparar(regs, ctx)
         self.sembrar_errores(regs, ctx)
+        if self.pareja is not None:
+            regs = self.sembrar_cruce(regs)
         return regs
 
     def escribir(self, regs: list[RegistroDatos], destino: Path) -> None:
@@ -394,12 +454,19 @@ def main() -> None:
     ap.add_argument("plantillas", nargs="+", type=Path)
     ap.add_argument("--salida", type=Path, default=Path("datos_demostracion"))
     ap.add_argument("--semilla", type=int, default=2026)
+    ap.add_argument("--tematica", default="aire")
     a = ap.parse_args()
-    tem = cargar_configuracion()
+    tem = cargar_configuracion(tematica=a.tematica)
     a.salida.mkdir(parents=True, exist_ok=True)
+    anterior: tuple[Generador, list[RegistroDatos]] | None = None
     for k, p in enumerate(a.plantillas):
         g = Generador(tem, p, a.semilla + k)
+        if g.pob.codigo.startswith("test_"):
+            if anterior is None or anterior[0].pob.codigo != "enc_" + g.pob.codigo[5:]:
+                raise SystemExit(f"{p.name}: el test debe ir inmediatamente después de su encuesta")
+            g.emparejar(*anterior)
         regs = g.generar(FILAS.get(g.pob.codigo, 100))
+        anterior = (g, regs)
         destino = a.salida / NOMBRE.get(g.pob.codigo, f"DEMO_{g.pob.codigo}_SINTETICA.xlsx")
         g.escribir(regs, destino)
         print(f"{destino.name}: {len(regs)} registros sintéticos")

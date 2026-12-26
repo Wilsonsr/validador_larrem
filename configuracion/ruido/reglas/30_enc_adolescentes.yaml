@@ -1,0 +1,3218 @@
+# Reglas de la encuesta de ruido de adolescentes. Fuentes: GR = guía de bases de ruido, IR = instructivo 15, DA/DE = diccionarios (fila),
+# DR = diagnóstico de ruido (preguntas P-01 a P-26). Generadas a partir de esas fuentes y revisadas a mano.
+poblaciones:
+- enc_adolescentes
+reglas:
+- id: RE_ID_UNICO
+  descripcion: ID_SIVIGILA no se repite dentro del archivo
+  tipo: unicidad
+  variables:
+  - ID_SIVIGILA
+  severidad: bloqueante
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable ID_SIVIGILA
+  - doc: DE
+    ubicacion: fila 3
+  accion: Verificar en SIVIGILA cuál fila corresponde a la encuesta.
+- id: RE_ACTA_UNICA
+  descripcion: No_Acta no se repite dentro del archivo
+  tipo: unicidad
+  variables:
+  - No_Acta
+  severidad: bloqueante
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: cada consecutivo debe ser único
+  accion: Revisar la numeración asignada por la subred.
+- id: RE_ACTA_FORMATO
+  descripcion: 'No_Acta: AR06 + sigla de subred (N, S, E, C) + 6 dígitos, sin espacios'
+  tipo: patron
+  variables:
+  - No_Acta
+  parametros:
+    patron: AR06[NSEC]\d{6}
+    sobre_original: true
+    descripcion_esperado: AR06 + N/S/E/C + 6 dígitos, sin espacios
+    explicacion: el acta no tiene el formato de 11 caracteres o tiene espacios
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: '11 caracteres: sigla de la línea, código del formato, sigla de subred y 6 dígitos'
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable No_Acta
+  accion: Corregir el número de acta en el aplicativo.
+- id: RE_ACTA_SUBRED
+  descripcion: La sigla de subred del acta (posición 5) corresponde a la subred registrada
+  tipo: funcion
+  variables:
+  - No_Acta
+  - Subred
+  parametros:
+    nombre: acta_subred
+    args:
+      acta: No_Acta
+      subred: Subred
+    opciones:
+      posicion: 4
+      siglas:
+        Subred Norte: N
+        Subred Sur: S
+        Subred Centro Oriente: E
+        Subred Sur Occidente: C
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: sigla de la subred que interviene
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Subred
+  - doc: DR
+    ubicacion: Preguntas, P-02
+    nota: 'se usan las siglas de las bases: E = Centro Oriente, C = Sur Occidente'
+  accion: Verificar la subred que realizó la encuesta y la numeración del acta.
+- id: RE_FECHA_ENCUESTA_VALIDA
+  descripcion: La fecha de encuesta es una fecha interpretable
+  tipo: fecha_valida
+  variables:
+  - Fecha_Encuesta
+  parametros:
+    min: '2019-01-01'
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Fecha_Encuesta
+  - doc: DE
+    ubicacion: fila 6
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_FECHA_NACIMIENTO_VALIDA
+  descripcion: La fecha de nacimiento es una fecha interpretable
+  tipo: fecha_valida
+  variables:
+  - Fecha_Nacimiento
+  parametros:
+    min: '1900-01-01'
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Fecha_Nacimiento
+    nota: no deben existir espacios en blanco ni 999
+  - doc: DE
+    ubicacion: fila 13
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_FECHAS_ORDEN
+  descripcion: La fecha de nacimiento no es posterior a la fecha de encuesta
+  tipo: funcion
+  variables:
+  - Fecha_Nacimiento
+  - Fecha_Encuesta
+  parametros:
+    nombre: orden_fechas
+    args:
+      anterior: Fecha_Nacimiento
+      posterior: Fecha_Encuesta
+  severidad: error
+  fuentes:
+  - doc: DE
+    ubicacion: fila 14
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_PERIODO
+  descripcion: La fecha de encuesta está dentro del periodo esperado de la entrega
+  tipo: periodo
+  variables:
+  - Fecha_Encuesta
+  severidad: error
+  especiales: El periodo lo indica el usuario en cada ejecución.
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Fecha_Encuesta
+    nota: filtrar la fecha de encuesta con el mes que se valida
+  accion: Confirmar si el registro pertenece a otro corte o si la fecha está mal digitada.
+- id: RE_AMBITO_SUBRED
+  descripcion: La subred está dentro del ámbito indicado para la revisión
+  tipo: ambito
+  variables:
+  - Subred
+  parametros:
+    ambito: subred
+  severidad: alerta
+  especiales: Si el usuario no selecciona subredes, no aplica.
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Encuestador
+    nota: para la revisión a nivel local filtrar por subred
+  accion: Confirmar el alcance de la entrega; no eliminar registros por este motivo.
+- id: RE_SUBRED_DOMINIO
+  descripcion: Subred dentro del catálogo de subredes integradas
+  tipo: dominio
+  variables:
+  - Subred
+  parametros:
+    valores:
+    - Subred Norte
+    - Subred Sur
+    - Subred Centro Oriente
+    - Subred Sur Occidente
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Subred
+  - doc: DE
+    ubicacion: fila 5
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_EDAD_CALCULADA
+  descripcion: La edad coincide con los años cumplidos entre la fecha de nacimiento y la de encuesta
+  tipo: funcion
+  variables:
+  - Edad
+  parametros:
+    nombre: edad_calculada
+    args:
+      nacimiento: Fecha_Nacimiento
+      encuesta: Fecha_Encuesta
+      edad: Edad
+    opciones:
+      unidad: anios
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Edad
+    nota: si bien el SIVIGILA calcula la edad, se aconseja verificarla
+  - doc: DE
+    ubicacion: fila 14
+  accion: Verificar fechas y edad contra el soporte.
+- id: RE_EDAD_POBLACION
+  descripcion: 'Criterio de inclusión: 11 a 17 años a la fecha de encuesta'
+  tipo: funcion
+  variables:
+  - Fecha_Nacimiento
+  parametros:
+    nombre: edad_poblacion
+    args:
+      nacimiento: Fecha_Nacimiento
+      encuesta: Fecha_Encuesta
+      etiqueta: Edad (calculada)
+    opciones:
+      unidad: anios
+      min: 11
+      max: 17
+  severidad: bloqueante
+  fuentes:
+  - doc: IR
+    ubicacion: campo Edad
+    nota: criterio de inclusión de 11 a 17 años
+  - doc: DE
+    ubicacion: fila 14
+  accion: Verificar la fecha de nacimiento.
+- id: RE_SEXO_DOMINIO
+  descripcion: 'Sexo: Hombre, Mujer o Intersexual (o el código 1/2 del diccionario)'
+  tipo: dominio
+  variables:
+  - Sexo
+  parametros:
+    valores:
+    - Hombre
+    - Mujer
+    - Intersexual
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Sexo
+    nota: valor alfabético (hombre-mujer-intersexual); el diccionario lo describe como 1/2 (DP-R01)
+  - doc: DE
+    ubicacion: fila 12
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_TIPO_DOCUMENTO_DOMINIO
+  descripcion: Tipo de documento dentro de las opciones de la población
+  tipo: dominio
+  variables:
+  - Tipo_Documento
+  parametros:
+    valores:
+    - Tarjeta de Identidad
+    - Tarjeta de Extranjería
+    - Documento de Extranjería
+    - PPT
+    - Cédula de Extranjería
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Tipo_Documento
+    nota: lista según la base y el diccionario (DP-R03)
+  - doc: DE
+    ubicacion: fila 10
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_TIPO_DOCUMENTO_CE
+  descripcion: 'Adolescente con Cédula de Extranjería: verificar (no está en el diccionario de adolescentes)'
+  tipo: condicional
+  estado: provisional
+  variables:
+  - Tipo_Documento
+  aplica_si:
+    var: Tipo_Documento
+    en:
+    - Cédula de Extranjería
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Cédula de Extranjería
+    esperado: documento de la lista del diccionario de adolescentes
+    explicacion: la Cédula de Extranjería no está en el diccionario de adolescentes (DP-R03)
+  severidad: alerta
+  fuentes:
+  - doc: DE
+    ubicacion: fila 10
+  - doc: DR
+    ubicacion: Preguntas, P-03
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_DOC_EXTRANJERO_PAIS
+  descripcion: 'Documento de extranjería: el país de procedencia no es Colombia'
+  tipo: condicional
+  variables:
+  - Pais_Procedencia
+  aplica_si:
+    var: Tipo_Documento
+    en:
+    - Cédula de Extranjería
+    - Documento de Extranjería
+    - Tarjeta de Extranjería
+    - PPT
+    - PEP
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Colombia
+    esperado: país distinto de Colombia
+    explicacion: documento de extranjería con país de procedencia Colombia
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Tipo_Documento
+    nota: los registros diferentes a CC (DE y CE) corresponden a país diferente a Colombia
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_GRUPO_ETNICO_DOMINIO
+  descripcion: Grupo étnico dentro de las opciones
+  tipo: dominio
+  variables:
+  - Grupo_Etnico
+  parametros:
+    valores:
+    - Indígena
+    - ROM
+    - Palenquero
+    - Afrodescendiente
+    - Raizal
+    - Ninguno
+    - Ninguna
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Grupo_Etnico
+  - doc: DE
+    ubicacion: fila 15
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_PE_DOMINIO
+  descripcion: 'Población especial: 1 (Sí) o 2 (No)'
+  tipo: dominio
+  variables:
+  - PE_Desmovilizado
+  - PE_Desplazado
+  - PE_Discapacitado
+  - PE_Migrante
+  - PE_Ninguno
+  parametros:
+    valores: &id001
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable PE_Desmovilizado
+  - doc: DE
+    ubicacion: fila 16
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_PE_NINGUNO
+  descripcion: PE_Ninguno = 1 solo si ninguna población especial está marcada
+  tipo: exclusion_ninguno
+  variables:
+  - PE_Ninguno
+  parametros:
+    opciones:
+    - PE_Desmovilizado
+    - PE_Desplazado
+    - PE_Discapacitado
+    - PE_Migrante
+    ninguno: PE_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable PE_Desmovilizado
+  - doc: DE
+    ubicacion: fila 20
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_PE_REGIMEN
+  descripcion: 'Población especial registrada: régimen subsidiado'
+  tipo: condicional
+  estado: provisional
+  variables:
+  - Afiliación_SGSS
+  aplica_si:
+    alguna:
+    - var: PE_Desmovilizado
+      en:
+      - 1
+    - var: PE_Desplazado
+      en:
+      - 1
+    - var: PE_Discapacitado
+      en:
+      - 1
+    - var: PE_Migrante
+      en:
+      - 1
+  parametros:
+    entonces:
+      var: Afiliación_SGSS
+      en:
+      - Subsidiado (EPSS)
+      - Subsidiado
+    explicacion: población especial sin régimen subsidiado; verificar observaciones
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable PE_Desmovilizado
+    nota: cualquiera de las poblaciones especiales debe pertenecer a régimen subsidiado
+  - doc: DR
+    ubicacion: Preguntas, P-17
+  accion: Revisar observaciones; confirmar la población especial o el régimen.
+- id: RE_MIGRANTE_PAIS
+  descripcion: 'Migrante: el país de procedencia no es Colombia'
+  tipo: condicional
+  variables:
+  - Pais_Procedencia
+  aplica_si:
+    var: PE_Migrante
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Colombia
+    esperado: país distinto de Colombia
+    explicacion: migrante con país de procedencia Colombia
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable País_Procedencia
+    nota: debe ser concordante con PE_Migrante
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_ZONA_DOMINIO
+  descripcion: 'Zona: 1 (urbana) o 2 (rural)'
+  tipo: dominio
+  variables:
+  - Zona_Urbana
+  parametros:
+    valores:
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Zona_Urbana
+  - doc: DE
+    ubicacion: fila 38
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_ESTRATO_DOMINIO
+  descripcion: Estrato de 1 a 6
+  tipo: dominio
+  variables:
+  - Estrato
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Estrato
+  - doc: DE
+    ubicacion: fila 44
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_BARRIO_REQUERIDO
+  descripcion: Barrio diligenciado; puede ir vacío si Otro_Barrio tiene dato
+  tipo: requerido
+  variables:
+  - Barrio
+  parametros:
+    alternativa:
+      Barrio: Otro_Barrio
+  severidad: error
+  especiales: Si la base no trae Otro_Barrio, el barrio vacío se marca como error.
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Barrio
+    nota: puede presentar espacio en blanco si otro_barrio cuenta con valor alfabético
+  accion: Completar el barrio o el otro barrio desde el formato físico.
+- id: RE_AFILIACION_DOMINIO
+  descripcion: Afiliación al SGSS dentro de las opciones
+  tipo: dominio
+  variables:
+  - Afiliación_SGSS
+  parametros:
+    valores:
+    - Contributivo (EPS)
+    - Subsidiado (EPSS)
+    - Régimen excepcional
+    - Ninguno
+    - Ninguna
+    - Contributivo
+    - Subsidiado
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Afiliación_SGSS
+  - doc: DE
+    ubicacion: fila 23
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_AFILIACION_NINGUNO_REVISION
+  descripcion: 'Sin afiliación: debe constar en observaciones la orientación o canalización'
+  tipo: revision
+  estado: revision_humana
+  variables:
+  - Afiliación_SGSS
+  - Observaciones
+  aplica_si:
+    var: Afiliación_SGSS
+    en:
+    - Ninguno
+    - Ninguna
+  parametros:
+    solicitud: Verificar que observaciones registre la información de afiliación o la canalización.
+  severidad: revision
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Afiliación_SGSS
+    nota: si la respuesta es NINGUNO debe quedar registrado en observaciones
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_EAPB_OTRA
+  descripcion: 'EAPB = Otro: Otra_EAPB diligenciada'
+  tipo: condicional
+  variables:
+  - Otra_EAPB
+  aplica_si:
+    var: EAPB
+    en:
+    - Otro
+    - Otra
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+    explicacion: EAPB 'Otro' sin nombre en Otra_EAPB
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable EAPB
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Otra_EAPB
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_TELEFONO_FORMATO
+  descripcion: Teléfono fijo de Bogotá (601 + 7 dígitos) o 8888 (no tiene)
+  tipo: patron
+  variables:
+  - Telefono
+  parametros:
+    patron: 601\d{7}
+    permitidos:
+    - 8888
+    descripcion_esperado: 601 + 7 dígitos, o 8888
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Teléfono
+    nota: verifique que el indicativo corresponda a Bogotá; 8888 cuando no tiene
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_CELULAR_FORMATO
+  descripcion: Celular de 10 dígitos o 8888 (no tiene)
+  tipo: patron
+  variables:
+  - Celular
+  parametros:
+    patron: 3\d{9}
+    permitidos:
+    - 8888
+    descripcion_esperado: 10 dígitos que empiezan por 3, o 8888
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Celular
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_CONTACTO_MINIMO
+  descripcion: Al menos un número de contacto (teléfono o celular distinto de 8888)
+  tipo: condicional
+  variables:
+  - Celular
+  aplica_si:
+    var: Telefono
+    en:
+    - 8888
+    - 7777
+    - 9999
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - 8888
+        - 7777
+        - 9999
+    explicacion: sin ningún número de contacto
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Teléfono
+    nota: entre teléfono fijo o celular debe tener como mínimo un número de contacto
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_CORREO_FORMATO
+  descripcion: Correo con @ y dominio, o 8888 (no tiene) / 7777 (no presenta); 9999 no se acepta
+  tipo: patron
+  variables:
+  - Correo_Electronico
+  parametros:
+    patron: '[^\s@]+@[^\s@]+\.[^\s@]+'
+    permitidos:
+    - 8888
+    - 7777
+    descripcion_esperado: correo, 8888 o 7777
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Correo_Electrónico
+    nota: no se deben encontrar valores 9999
+  - doc: DE
+    ubicacion: fila 22
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_OBSERVACIONES_REQUERIDO
+  descripcion: El campo de observaciones no está vacío
+  tipo: requerido
+  variables:
+  - Observaciones
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Observaciones
+    nota: todas las encuestas deben tener registradas las recomendaciones
+  accion: Completar desde el formato físico.
+- id: RE_DIRECCION_REPETIDA
+  descripcion: Una dirección no se repite en el archivo, salvo estratos 5 y 6 e inquilinatos (máximo dos)
+  tipo: unicidad
+  variables:
+  - Dirección
+  parametros:
+    maximo_por_grupo: 1
+    excepcion_maximo:
+      si:
+        alguna:
+        - var: Estrato
+          en:
+          - 5
+          - 6
+        - var: Tipo_UH
+          en:
+          - Inquilinato
+      maximo: 2
+    explicacion: dirección repetida
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Dirección
+    nota: verificar que no esté duplicada; estratos 5 y 6 pueden tener más de una encuesta
+  accion: 'Candidato a revisión: verificar unidad habitacional y complemento antes de decidir duplicidad.'
+- id: RE_VIGENCIA_2025
+  descripcion: 'Vigencia octubre–diciembre de 2025: confirmar la fecha de la encuesta'
+  tipo: condicional
+  estado: provisional
+  variables:
+  - Vigencia
+  aplica_si:
+    var: Vigencia
+    contiene:
+    - Octubre - diciembre 2025
+  parametros:
+    entonces_cada:
+      negar:
+        contiene:
+        - Octubre - diciembre 2025
+    esperado: vigencia que corresponda a la fecha de encuesta
+    explicacion: 'vigencia 2025 en un corte de 2026: verificar la vigencia o la fecha (DP-R26)'
+  severidad: alerta
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas, P-26
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_TIPO_UH_DOMINIO
+  descripcion: Tipo de unidad habitacional dentro de las opciones
+  tipo: dominio
+  variables:
+  - Tipo_UH
+  parametros:
+    valores:
+    - Casa (Independiente)
+    - Casa (Propiedad Horizontal)
+    - Apartamento (Independiente)
+    - Apartamento (Propiedad horizontal)
+    - Habitación
+    - En una edificación no destinada para habitar
+    - Edificio en construcción
+    - Inquilinato
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Tipo_UH
+    nota: 9999 indica error de digitación o información no guardada
+  - doc: DE
+    ubicacion: fila 47
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_DIRECCION_COMPLEMENTO
+  descripcion: 'Apartamentos, casa en propiedad horizontal e inquilinato: la dirección tiene complemento'
+  tipo: condicional
+  variables:
+  - Dirección
+  aplica_si:
+    var: Tipo_UH
+    en:
+    - Apartamento (Independiente)
+    - Apartamento (Propiedad horizontal)
+    - Casa (Propiedad Horizontal)
+    - Inquilinato
+  parametros:
+    entonces_cada:
+      patron: (?i).*\b(AP|APTO|PI|PISO|IN|INT|UN|CA|CS|TO|TORRE|BL|BQ|LT|LOTE|MZ|ET|ED|LC|OF|SO|CN|PH)\b\s*\.?\s*\d*.*
+    esperado: dirección con complemento (AP, IN, UN, TO, BL…)
+    explicacion: tipo de unidad que exige complemento sin complemento en la dirección
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Dirección
+    nota: apartamento independiente, apartamento PH, casa PH e inquilinato deben tener un complemento
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_INQUILINATO_UN
+  descripcion: 'Inquilinato: la dirección contiene el complemento UN (unidad)'
+  tipo: condicional
+  variables:
+  - Dirección
+  aplica_si:
+    var: Tipo_UH
+    en:
+    - Inquilinato
+  parametros:
+    entonces_cada:
+      patron: (?i).*\bUN\b\s*\.?\s*\d*.*
+    explicacion: inquilinato sin complemento UN
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Dirección
+    nota: para inquilinato la dirección debe contar con el complemento UN
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_SI_NO_DOMINIO
+  descripcion: 'Preguntas Sí/No: 1 (Sí) o 2 (No)'
+  tipo: dominio
+  variables:
+  - Hay_Negocio
+  - P2_1_Ruido_Colegio
+  - P2_1_Ruido_Vivienda
+  - P2_1_Ruido_Otro
+  - P2_2_Actividades_Industriales
+  - P2_2_Discotecas_Bares
+  - P2_2_Trafico_Aereo
+  - P2_2_Trafico_Terrestre
+  - P2_2_Iglesias
+  - P2_2_Pregoneo
+  - P2_2_Comercio
+  - P2_2_Instituciones_Educativas
+  - P2_2_Entorno_Habitacional
+  - P2_2_Espacio_Público
+  - P2_2_Otro
+  - P2_3_Actividades_Domesticas
+  - P2_3_Estudiando
+  - P2_3_Conversando
+  - P2_3_Trabajando
+  - P2_3_Descansando
+  - P2_3_Leyendo
+  - P2_3_Otro
+  - P2_3_Ninguno
+  - P2_4_Irritabilidad
+  - P2_4_Ansiedad
+  - P2_4_Cefalea
+  - P2_4_Agotamiento_Fisico
+  - P2_4_Dificultad_Concentracion
+  - P2_4_Insomnio
+  - P2_4_Otros
+  - Sindrome_Afectación_Ruido
+  - P3_1_Ha_Presentado_Enfermedad
+  - P3_2_Ha_Tomado_Medicamento
+  - P3_3_Antituberculosos
+  - P3_3_Furosemida
+  - P3_3_Aspirinas
+  - P3_3_Gentamicina
+  - P3_3_Azitromicina
+  - P3_3_Cefalexina
+  - P3_3_Ibuprofeno
+  - P3_3_Naproxeno
+  - P3_3_Ninguno
+  - P3_4_Antituberculosos
+  - P3_4_Furosemida
+  - P3_4_Aspirinas
+  - P3_4_Gentamicina
+  - P3_4_Azitromicina
+  - P3_4_Cefalexina
+  - P3_4_Ibuprofeno
+  - P3_4_Naproxeno
+  - P3_4_Ninguno
+  - P3_5_Familiares_Perdida_Auditiva
+  - P3_6_Acúfenos
+  - P3_6_Vértigo
+  - P3_6_Otalgia
+  - P3_6_Otitis
+  - P3_6_Otorrea
+  - P3_6_Prurito
+  - P3_6_Ninguno
+  - P3_7_Acúfenos
+  - P3_7_Vértigo
+  - P3_7_Otalgia
+  - P3_7_Otitis
+  - P3_7_Otorrea
+  - P3_7_Prurito
+  - P3_7_Ninguno
+  - P3_6_Escucha_Bien
+  - P3_7_Mejor_Algun_Oído
+  - Habito_Audifonos
+  - Habito_Motocicleta
+  - Habito_Discoteca
+  - Habito_Tejo
+  - Habito_Poligono
+  - P4_1_Fuma
+  - P41_1_Uso_SEAN_SSSN
+  - P4_2_Sustancias_Psicoactivas
+  - Adolescente_A_Canalizar
+  parametros:
+    valores: *id001
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Sexo
+    nota: si aparece 0 se presentó error de digitación o no se guardó la información
+  - doc: DE
+    ubicacion: fila 12
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_ASISTE_COLEGIO
+  descripcion: 'Asiste al colegio: solo 1 (criterio de inclusión)'
+  tipo: dominio
+  variables:
+  - P1_1_Asiste_Colegio
+  parametros:
+    valores:
+    - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P1_1_Asiste_Colegio
+    nota: solo debe aparecer la opción 1
+  - doc: DE
+    ubicacion: fila 25
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_COLEGIO_BARRIO_REQUERIDO
+  descripcion: Barrio del colegio diligenciado; puede ir vacío si el otro barrio tiene dato
+  tipo: requerido
+  variables:
+  - P1_2_Barrio_Institución
+  parametros:
+    alternativa:
+      P1_2_Barrio_Institución: P1_2_Otro_Barrio_Institución
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P1_2_Barrio_Institución
+    nota: puede presentar espacio en blanco si P1_2_Otro_Barrio_Institución tiene valor
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_COLEGIO_DIRECCION
+  descripcion: Una misma institución educativa no presenta dirección distinta
+  tipo: consistencia_grupo
+  parametros:
+    clave: P1_2_Institución_Educativa
+    dependiente: P1_2_Dirección_Institución
+    ignorar:
+    - 999
+    marcar: minoria
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P1_2_Dirección_Institución
+    nota: los registros deben contener siempre la misma dirección durante el año
+  accion: Unificar los datos de la institución con el listado oficial.
+- id: RE_COLEGIO_LOCALIDAD
+  descripcion: Una misma institución educativa no presenta localidad distinta
+  tipo: consistencia_grupo
+  parametros:
+    clave: P1_2_Institución_Educativa
+    dependiente: P1_2_Localidad_Institución
+    ignorar:
+    - 999
+    marcar: minoria
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P1_2_Dirección_Institución
+    nota: los registros deben contener siempre la misma dirección durante el año
+  accion: Unificar los datos de la institución con el listado oficial.
+- id: RE_COLEGIO_UPZ
+  descripcion: Una misma institución educativa no presenta UPZ distinta
+  tipo: consistencia_grupo
+  parametros:
+    clave: P1_2_Institución_Educativa
+    dependiente: P1_2_UPZ_Institución
+    ignorar:
+    - 999
+    marcar: minoria
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P1_2_Dirección_Institución
+    nota: los registros deben contener siempre la misma dirección durante el año
+  accion: Unificar los datos de la institución con el listado oficial.
+- id: RE_COLEGIO_BARRIO
+  descripcion: Una misma institución educativa no presenta barrio distinta
+  tipo: consistencia_grupo
+  parametros:
+    clave: P1_2_Institución_Educativa
+    dependiente: P1_2_Barrio_Institución
+    ignorar:
+    - 999
+    marcar: minoria
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P1_2_Dirección_Institución
+    nota: los registros deben contener siempre la misma dirección durante el año
+  accion: Unificar los datos de la institución con el listado oficial.
+- id: RE_ANOS_COLEGIO_RANGO
+  descripcion: 'Años en el colegio: entero de 0 a 16'
+  tipo: rango
+  variables:
+  - P1_3_Años_Colegio
+  parametros:
+    min: 0
+    max: 16
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: DE
+    ubicacion: fila 35
+    nota: 0 - 16 años
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_ANOS_COLEGIO_EDAD
+  descripcion: Los años en el colegio no superan la edad
+  tipo: comparacion
+  parametros:
+    izquierda:
+      var: P1_3_Años_Colegio
+    operador: <=
+    derecha:
+      var: Edad
+  severidad: error
+  fuentes:
+  - doc: DE
+    ubicacion: fila 35
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_ACTIVIDAD_LABORAL_NO
+  descripcion: 'Si P1_4_Actividad_Laboral = 2: P1_4_Cual_Actividad en 999 (salto)'
+  tipo: condicional
+  variables: &id002
+  - P1_4_Cual_Actividad
+  aplica_si:
+    var: P1_4_Actividad_Laboral
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P1_4_Cual_Actividad
+    nota: puede presentar 999 cuando P1_4_Actividad_Laboral es 2
+  - doc: DE
+    ubicacion: fila 37
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_ACTIVIDAD_LABORAL_SI
+  descripcion: 'Si P1_4_Actividad_Laboral = 1: P1_4_Cual_Actividad diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id002
+  aplica_si:
+    var: P1_4_Actividad_Laboral
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P1_4_Cual_Actividad
+  - doc: DE
+    ubicacion: fila 37
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_NEGOCIO_NO
+  descripcion: 'Si Hay_Negocio = 2: Cual_Negocio en 999 (salto)'
+  tipo: condicional
+  variables: &id003
+  - Cual_Negocio
+  aplica_si:
+    var: Hay_Negocio
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Cual_Negocio
+    nota: puede presentar 999 cuando Hay_Negocio es 2
+  - doc: DE
+    ubicacion: fila 57
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_NEGOCIO_SI
+  descripcion: 'Si Hay_Negocio = 1: Cual_Negocio diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id003
+  aplica_si:
+    var: Hay_Negocio
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Cual_Negocio
+  - doc: DE
+    ubicacion: fila 57
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_TIEMPO_RESIDENCIA_RANGO
+  descripcion: 'Tiempo de residencia: entero de 1 año o más'
+  tipo: rango
+  variables:
+  - Tiempo_Residencia
+  parametros:
+    min: 1
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Tiempo_Residencia
+    nota: igual o mayor a 1 año
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_TIEMPO_RESIDENCIA_EDAD
+  descripcion: El tiempo de residencia no supera la edad
+  tipo: comparacion
+  parametros:
+    izquierda:
+      var: Tiempo_Residencia
+    operador: <=
+    derecha:
+      var: Edad
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Tiempo_Residencia
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_PERIODO_RESIDENCIA_DOMINIO
+  descripcion: Periodo de residencia en años
+  tipo: dominio
+  variables:
+  - Periodo_Residencia
+  parametros:
+    valores:
+    - Año(s)
+    - Años
+    - Año
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Periodo_Residencia
+  - doc: DE
+    ubicacion: fila 59
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_HORAS_PERMANENCIA_RANGO
+  descripcion: 'Horas de permanencia en la vivienda: entero de 1 a 24'
+  tipo: rango
+  variables:
+  - Horas_Permanencia
+  parametros:
+    min: 1
+    max: 24
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Horas_Permanencia
+    nota: no debe superar las 24 horas; 999 es error de digitación
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_RUIDO_COLEGIO_NO
+  descripcion: 'Si P2_1_Ruido_Colegio = 2: P2_1_Frecuencia_Ruido_Colegio en 999 (salto)'
+  tipo: condicional
+  variables: &id004
+  - P2_1_Frecuencia_Ruido_Colegio
+  aplica_si:
+    var: P2_1_Ruido_Colegio
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_1_Frecuencia_Ruido_Colegio
+    nota: puede presentar 999 cuando P2_1_Ruido_Colegio es 2
+  - doc: DE
+    ubicacion: fila 62
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_RUIDO_COLEGIO_SI
+  descripcion: 'Si P2_1_Ruido_Colegio = 1: P2_1_Frecuencia_Ruido_Colegio diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id004
+  aplica_si:
+    var: P2_1_Ruido_Colegio
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_1_Frecuencia_Ruido_Colegio
+  - doc: DE
+    ubicacion: fila 62
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_RUIDO_VIVIENDA_NO
+  descripcion: 'Si P2_1_Ruido_Vivienda = 2: P2_1_Frec_Ruido_Vivienda en 999 (salto)'
+  tipo: condicional
+  variables: &id005
+  - P2_1_Frec_Ruido_Vivienda
+  aplica_si:
+    var: P2_1_Ruido_Vivienda
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_1_Frec_Ruido_Vivienda
+    nota: puede presentar 999 cuando P2_1_Ruido_Vivienda es 2
+  - doc: DE
+    ubicacion: fila 64
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_RUIDO_VIVIENDA_SI
+  descripcion: 'Si P2_1_Ruido_Vivienda = 1: P2_1_Frec_Ruido_Vivienda diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id005
+  aplica_si:
+    var: P2_1_Ruido_Vivienda
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_1_Frec_Ruido_Vivienda
+  - doc: DE
+    ubicacion: fila 64
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_RUIDO_OTRO_NO
+  descripcion: 'Si P2_1_Ruido_Otro = 2: P2_1_Frecuencia_Ruido_Otro, P2_1_Cual_Otro en 999 (salto)'
+  tipo: condicional
+  variables: &id006
+  - P2_1_Frecuencia_Ruido_Otro
+  - P2_1_Cual_Otro
+  aplica_si:
+    var: P2_1_Ruido_Otro
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_1_Frecuencia_Ruido_Otro
+    nota: puede presentar 999 cuando P2_1_Ruido_Otro es 2
+  - doc: DE
+    ubicacion: fila 66
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_RUIDO_OTRO_SI
+  descripcion: 'Si P2_1_Ruido_Otro = 1: P2_1_Frecuencia_Ruido_Otro, P2_1_Cual_Otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id006
+  aplica_si:
+    var: P2_1_Ruido_Otro
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_1_Frecuencia_Ruido_Otro
+  - doc: DE
+    ubicacion: fila 66
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_RUIDO_FREC_DOMINIO
+  descripcion: 'Frecuencia del ruido por lugar: Siempre, A veces, Rara vez o 999'
+  tipo: dominio
+  variables:
+  - P2_1_Frecuencia_Ruido_Colegio
+  - P2_1_Frec_Ruido_Vivienda
+  - P2_1_Frecuencia_Ruido_Otro
+  parametros:
+    valores:
+    - Siempre
+    - A veces
+    - Rara vez
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_1_Frecuencia_Ruido_Colegio
+  - doc: DE
+    ubicacion: fila 62
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_FUENTE_ACTIVIDADES_INDUSTRIALES_NO
+  descripcion: 'Si P2_2_Actividades_Industriales = 2: P2_2_Act_Industriales_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id007
+  - P2_2_Act_Industriales_Valor
+  aplica_si:
+    var: P2_2_Actividades_Industriales
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Act_Industriales_Valor
+    nota: puede presentar 999 cuando P2_2_Actividades_Industriales es 2
+  - doc: DE
+    ubicacion: fila 69
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_ACTIVIDADES_INDUSTRIALES_SI
+  descripcion: 'Si P2_2_Actividades_Industriales = 1: P2_2_Act_Industriales_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id007
+  aplica_si:
+    var: P2_2_Actividades_Industriales
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Act_Industriales_Valor
+  - doc: DE
+    ubicacion: fila 69
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_DISCOTECAS_BARES_NO
+  descripcion: 'Si P2_2_Discotecas_Bares = 2: P2_2_Discotecas_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id008
+  - P2_2_Discotecas_Valor
+  aplica_si:
+    var: P2_2_Discotecas_Bares
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Discotecas_Valor
+    nota: puede presentar 999 cuando P2_2_Discotecas_Bares es 2
+  - doc: DE
+    ubicacion: fila 71
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_DISCOTECAS_BARES_SI
+  descripcion: 'Si P2_2_Discotecas_Bares = 1: P2_2_Discotecas_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id008
+  aplica_si:
+    var: P2_2_Discotecas_Bares
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Discotecas_Valor
+  - doc: DE
+    ubicacion: fila 71
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_TRAFICO_AEREO_NO
+  descripcion: 'Si P2_2_Trafico_Aereo = 2: P2_2_Trafico_Aereo_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id009
+  - P2_2_Trafico_Aereo_Valor
+  aplica_si:
+    var: P2_2_Trafico_Aereo
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Trafico_Aereo_Valor
+    nota: puede presentar 999 cuando P2_2_Trafico_Aereo es 2
+  - doc: DE
+    ubicacion: fila 73
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_TRAFICO_AEREO_SI
+  descripcion: 'Si P2_2_Trafico_Aereo = 1: P2_2_Trafico_Aereo_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id009
+  aplica_si:
+    var: P2_2_Trafico_Aereo
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Trafico_Aereo_Valor
+  - doc: DE
+    ubicacion: fila 73
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_TRAFICO_TERRESTRE_NO
+  descripcion: 'Si P2_2_Trafico_Terrestre = 2: P2_2_Trafico_Terrestre_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id010
+  - P2_2_Trafico_Terrestre_Valor
+  aplica_si:
+    var: P2_2_Trafico_Terrestre
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Trafico_Terrestre_Valor
+    nota: puede presentar 999 cuando P2_2_Trafico_Terrestre es 2
+  - doc: DE
+    ubicacion: fila 75
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_TRAFICO_TERRESTRE_SI
+  descripcion: 'Si P2_2_Trafico_Terrestre = 1: P2_2_Trafico_Terrestre_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id010
+  aplica_si:
+    var: P2_2_Trafico_Terrestre
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Trafico_Terrestre_Valor
+  - doc: DE
+    ubicacion: fila 75
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_IGLESIAS_NO
+  descripcion: 'Si P2_2_Iglesias = 2: P2_2_Iglesias_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id011
+  - P2_2_Iglesias_Valor
+  aplica_si:
+    var: P2_2_Iglesias
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Iglesias_Valor
+    nota: puede presentar 999 cuando P2_2_Iglesias es 2
+  - doc: DE
+    ubicacion: fila 77
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_IGLESIAS_SI
+  descripcion: 'Si P2_2_Iglesias = 1: P2_2_Iglesias_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id011
+  aplica_si:
+    var: P2_2_Iglesias
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Iglesias_Valor
+  - doc: DE
+    ubicacion: fila 77
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_PREGONEO_NO
+  descripcion: 'Si P2_2_Pregoneo = 2: P2_2_Pregoneo_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id012
+  - P2_2_Pregoneo_Valor
+  aplica_si:
+    var: P2_2_Pregoneo
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Pregoneo_Valor
+    nota: puede presentar 999 cuando P2_2_Pregoneo es 2
+  - doc: DE
+    ubicacion: fila 79
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_PREGONEO_SI
+  descripcion: 'Si P2_2_Pregoneo = 1: P2_2_Pregoneo_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id012
+  aplica_si:
+    var: P2_2_Pregoneo
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Pregoneo_Valor
+  - doc: DE
+    ubicacion: fila 79
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_COMERCIO_NO
+  descripcion: 'Si P2_2_Comercio = 2: P2_2_Comercio_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id013
+  - P2_2_Comercio_Valor
+  aplica_si:
+    var: P2_2_Comercio
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Comercio_Valor
+    nota: puede presentar 999 cuando P2_2_Comercio es 2
+  - doc: DE
+    ubicacion: fila 81
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_COMERCIO_SI
+  descripcion: 'Si P2_2_Comercio = 1: P2_2_Comercio_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id013
+  aplica_si:
+    var: P2_2_Comercio
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Comercio_Valor
+  - doc: DE
+    ubicacion: fila 81
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_INSTITUCIONES_EDUCATIVAS_NO
+  descripcion: 'Si P2_2_Instituciones_Educativas = 2: P2_2_Inst_Educativas_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id014
+  - P2_2_Inst_Educativas_Valor
+  aplica_si:
+    var: P2_2_Instituciones_Educativas
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Inst_Educativas_Valor
+    nota: puede presentar 999 cuando P2_2_Instituciones_Educativas es 2
+  - doc: DE
+    ubicacion: fila 83
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_INSTITUCIONES_EDUCATIVAS_SI
+  descripcion: 'Si P2_2_Instituciones_Educativas = 1: P2_2_Inst_Educativas_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id014
+  aplica_si:
+    var: P2_2_Instituciones_Educativas
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Inst_Educativas_Valor
+  - doc: DE
+    ubicacion: fila 83
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_ENTORNO_HABITACIONAL_NO
+  descripcion: 'Si P2_2_Entorno_Habitacional = 2: P2_2_Ent_Habitacional_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id015
+  - P2_2_Ent_Habitacional_Valor
+  aplica_si:
+    var: P2_2_Entorno_Habitacional
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Ent_Habitacional_Valor
+    nota: puede presentar 999 cuando P2_2_Entorno_Habitacional es 2
+  - doc: DE
+    ubicacion: fila 85
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_ENTORNO_HABITACIONAL_SI
+  descripcion: 'Si P2_2_Entorno_Habitacional = 1: P2_2_Ent_Habitacional_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id015
+  aplica_si:
+    var: P2_2_Entorno_Habitacional
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Ent_Habitacional_Valor
+  - doc: DE
+    ubicacion: fila 85
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_ESPACIO_PUBLICO_NO
+  descripcion: 'Si P2_2_Espacio_Público = 2: P2_2_Espacio_Público_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id016
+  - P2_2_Espacio_Público_Valor
+  aplica_si:
+    var: P2_2_Espacio_Público
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Espacio_Público_Valor
+    nota: puede presentar 999 cuando P2_2_Espacio_Público es 2
+  - doc: DE
+    ubicacion: fila 87
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_ESPACIO_PUBLICO_SI
+  descripcion: 'Si P2_2_Espacio_Público = 1: P2_2_Espacio_Público_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id016
+  aplica_si:
+    var: P2_2_Espacio_Público
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Espacio_Público_Valor
+  - doc: DE
+    ubicacion: fila 87
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_OTRO_NO
+  descripcion: 'Si P2_2_Otro = 2: P2_2_Valor_Otro en 999 (salto)'
+  tipo: condicional
+  variables: &id017
+  - P2_2_Valor_Otro
+  aplica_si:
+    var: P2_2_Otro
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Valor_Otro
+    nota: puede presentar 999 cuando P2_2_Otro es 2
+  - doc: DE
+    ubicacion: fila 90
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_OTRO_SI
+  descripcion: 'Si P2_2_Otro = 1: P2_2_Valor_Otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id017
+  aplica_si:
+    var: P2_2_Otro
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Valor_Otro
+  - doc: DE
+    ubicacion: fila 90
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_FUENTE_VALOR_DOMINIO
+  descripcion: 'Molestia por fuente: 1 a 5 o 999'
+  tipo: dominio
+  variables:
+  - P2_2_Act_Industriales_Valor
+  - P2_2_Discotecas_Valor
+  - P2_2_Trafico_Aereo_Valor
+  - P2_2_Trafico_Terrestre_Valor
+  - P2_2_Iglesias_Valor
+  - P2_2_Pregoneo_Valor
+  - P2_2_Comercio_Valor
+  - P2_2_Inst_Educativas_Valor
+  - P2_2_Ent_Habitacional_Valor
+  - P2_2_Espacio_Público_Valor
+  - P2_2_Valor_Otro
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Act_Industriales_Valor
+  - doc: DE
+    ubicacion: fila 69
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_FUENTE_OTRA_CUAL_NO
+  descripcion: 'Si P2_2_Otro = 2: P2_2_Cual_Otro en 999 (salto)'
+  tipo: condicional
+  variables: &id018
+  - P2_2_Cual_Otro
+  aplica_si:
+    var: P2_2_Otro
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Cual_Otro
+    nota: puede presentar 999 cuando P2_2_Otro es 2
+  - doc: DE
+    ubicacion: fila 89
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUENTE_OTRA_CUAL_SI
+  descripcion: 'Si P2_2_Otro = 1: P2_2_Cual_Otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id018
+  aplica_si:
+    var: P2_2_Otro
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_2_Cual_Otro
+  - doc: DE
+    ubicacion: fila 89
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_MOLESTIA_OTRA_NO
+  descripcion: 'Si P2_3_Otro = 2: P2_3_Cual_Otro en 999 (salto)'
+  tipo: condicional
+  variables: &id019
+  - P2_3_Cual_Otro
+  aplica_si:
+    var: P2_3_Otro
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_3_Cual_Otro
+    nota: puede presentar 999 cuando P2_3_Otro es 2
+  - doc: DE
+    ubicacion: fila 98
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_MOLESTIA_OTRA_SI
+  descripcion: 'Si P2_3_Otro = 1: P2_3_Cual_Otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id019
+  aplica_si:
+    var: P2_3_Otro
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_3_Cual_Otro
+  - doc: DE
+    ubicacion: fila 98
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_MOLESTIA_NINGUNO
+  descripcion: 'Molestias: Ninguno = 1 solo si no se marca ninguna actividad con molestia'
+  tipo: exclusion_ninguno
+  variables:
+  - P2_3_Ninguno
+  parametros:
+    opciones:
+    - P2_3_Actividades_Domesticas
+    - P2_3_Estudiando
+    - P2_3_Conversando
+    - P2_3_Trabajando
+    - P2_3_Descansando
+    - P2_3_Leyendo
+    - P2_3_Otro
+    ninguno: P2_3_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_3_Ninguno
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_SINTOMA_IRRITABILIDAD_NO
+  descripcion: 'Si P2_4_Irritabilidad = 2: P2_4_Irritabilidad_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id020
+  - P2_4_Irritabilidad_Frec
+  aplica_si:
+    var: P2_4_Irritabilidad
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Irritabilidad_Frec
+    nota: puede presentar 999 cuando P2_4_Irritabilidad es 2
+  - doc: DE
+    ubicacion: fila 101
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_SINTOMA_IRRITABILIDAD_SI
+  descripcion: 'Si P2_4_Irritabilidad = 1: P2_4_Irritabilidad_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id020
+  aplica_si:
+    var: P2_4_Irritabilidad
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Irritabilidad_Frec
+  - doc: DE
+    ubicacion: fila 101
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_SINTOMA_ANSIEDAD_NO
+  descripcion: 'Si P2_4_Ansiedad = 2: P2_4_Ansiedad_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id021
+  - P2_4_Ansiedad_Frec
+  aplica_si:
+    var: P2_4_Ansiedad
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Ansiedad_Frec
+    nota: puede presentar 999 cuando P2_4_Ansiedad es 2
+  - doc: DE
+    ubicacion: fila 103
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_SINTOMA_ANSIEDAD_SI
+  descripcion: 'Si P2_4_Ansiedad = 1: P2_4_Ansiedad_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id021
+  aplica_si:
+    var: P2_4_Ansiedad
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Ansiedad_Frec
+  - doc: DE
+    ubicacion: fila 103
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_SINTOMA_CEFALEA_NO
+  descripcion: 'Si P2_4_Cefalea = 2: P2_4_Cefalea_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id022
+  - P2_4_Cefalea_Frec
+  aplica_si:
+    var: P2_4_Cefalea
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Cefalea_Frec
+    nota: puede presentar 999 cuando P2_4_Cefalea es 2
+  - doc: DE
+    ubicacion: fila 105
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_SINTOMA_CEFALEA_SI
+  descripcion: 'Si P2_4_Cefalea = 1: P2_4_Cefalea_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id022
+  aplica_si:
+    var: P2_4_Cefalea
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Cefalea_Frec
+  - doc: DE
+    ubicacion: fila 105
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_SINTOMA_AGOTAMIENTO_FISICO_NO
+  descripcion: 'Si P2_4_Agotamiento_Fisico = 2: P2_4_Agotamiento_Fisico_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id023
+  - P2_4_Agotamiento_Fisico_Frec
+  aplica_si:
+    var: P2_4_Agotamiento_Fisico
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Agotamiento_Fisico_Frec
+    nota: puede presentar 999 cuando P2_4_Agotamiento_Fisico es 2
+  - doc: DE
+    ubicacion: fila 107
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_SINTOMA_AGOTAMIENTO_FISICO_SI
+  descripcion: 'Si P2_4_Agotamiento_Fisico = 1: P2_4_Agotamiento_Fisico_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id023
+  aplica_si:
+    var: P2_4_Agotamiento_Fisico
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Agotamiento_Fisico_Frec
+  - doc: DE
+    ubicacion: fila 107
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_SINTOMA_DIFICULTAD_CONCENTRACION_NO
+  descripcion: 'Si P2_4_Dificultad_Concentracion = 2: P2_4_Dificultad_Concentracion_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id024
+  - P2_4_Dificultad_Concentracion_Frec
+  aplica_si:
+    var: P2_4_Dificultad_Concentracion
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Dificultad_Concentracion_Frec
+    nota: puede presentar 999 cuando P2_4_Dificultad_Concentracion es 2
+  - doc: DE
+    ubicacion: fila 109
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_SINTOMA_DIFICULTAD_CONCENTRACION_SI
+  descripcion: 'Si P2_4_Dificultad_Concentracion = 1: P2_4_Dificultad_Concentracion_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id024
+  aplica_si:
+    var: P2_4_Dificultad_Concentracion
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Dificultad_Concentracion_Frec
+  - doc: DE
+    ubicacion: fila 109
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_SINTOMA_INSOMNIO_NO
+  descripcion: 'Si P2_4_Insomnio = 2: P2_4_Insomnio_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id025
+  - P2_4_Insomnio_Frec
+  aplica_si:
+    var: P2_4_Insomnio
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Insomnio_Frec
+    nota: puede presentar 999 cuando P2_4_Insomnio es 2
+  - doc: DE
+    ubicacion: fila 111
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_SINTOMA_INSOMNIO_SI
+  descripcion: 'Si P2_4_Insomnio = 1: P2_4_Insomnio_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id025
+  aplica_si:
+    var: P2_4_Insomnio
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Insomnio_Frec
+  - doc: DE
+    ubicacion: fila 111
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_SINTOMA_OTROS_NO
+  descripcion: 'Si P2_4_Otros = 2: P2_4_Otros_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id026
+  - P2_4_Otros_Frec
+  aplica_si:
+    var: P2_4_Otros
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Otros_Frec
+    nota: puede presentar 999 cuando P2_4_Otros es 2
+  - doc: DE
+    ubicacion: fila 113
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_SINTOMA_OTROS_SI
+  descripcion: 'Si P2_4_Otros = 1: P2_4_Otros_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id026
+  aplica_si:
+    var: P2_4_Otros
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Otros_Frec
+  - doc: DE
+    ubicacion: fila 113
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_SINTOMA_FREC_DOMINIO
+  descripcion: 'Frecuencia del síntoma: Siempre, A veces, Rara vez o 999'
+  tipo: dominio
+  variables:
+  - P2_4_Irritabilidad_Frec
+  - P2_4_Ansiedad_Frec
+  - P2_4_Cefalea_Frec
+  - P2_4_Agotamiento_Fisico_Frec
+  - P2_4_Dificultad_Concentracion_Frec
+  - P2_4_Insomnio_Frec
+  - P2_4_Otros_Frec
+  parametros:
+    valores:
+    - Siempre
+    - A veces
+    - Rara vez
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Irritabilidad_Frec
+  - doc: DE
+    ubicacion: fila 101
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_SINTOMA_OTRO_CUAL_NO
+  descripcion: 'Si P2_4_Otros = 2: P2_4_Cual_Otro en 999 (salto)'
+  tipo: condicional
+  variables: &id027
+  - P2_4_Cual_Otro
+  aplica_si:
+    var: P2_4_Otros
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Cual_Otro
+    nota: puede presentar 999 cuando P2_4_Otros es 2
+  - doc: DE
+    ubicacion: fila 114
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_SINTOMA_OTRO_CUAL_SI
+  descripcion: 'Si P2_4_Otros = 1: P2_4_Cual_Otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id027
+  aplica_si:
+    var: P2_4_Otros
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_4_Cual_Otro
+  - doc: DE
+    ubicacion: fila 114
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_SINDROME
+  descripcion: Síndrome de afectación por ruido = 1 con 3 o más síntomas de P2_4
+  tipo: funcion
+  variables:
+  - Sindrome_Afectación_Ruido
+  parametros:
+    nombre: conteo_minimo
+    args:
+      destino: Sindrome_Afectación_Ruido
+      opciones:
+      - P2_4_Irritabilidad
+      - P2_4_Ansiedad
+      - P2_4_Cefalea
+      - P2_4_Agotamiento_Fisico
+      - P2_4_Dificultad_Concentracion
+      - P2_4_Insomnio
+      - P2_4_Otros
+    opciones:
+      umbral: 3
+      si: 1
+      'no': 2
+  severidad: error
+  fuentes:
+  - doc: DE
+    ubicacion: fila 115
+    nota: presentación de 3 o más síntomas
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_SUENO_FREC_DOMINIO
+  descripcion: 'Dificultad para dormir e interrupción del sueño: Siempre, A veces o Nunca'
+  tipo: dominio
+  variables:
+  - P2_5_Frecuencia_Dificultad_Dormir
+  - P2_6_Frecuencia_Interrupcion_Sueño
+  parametros:
+    valores:
+    - Siempre
+    - A veces
+    - Nunca
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P2_5_Frecuencia_Dificultad_Dormir
+  - doc: DE
+    ubicacion: fila 116
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_ENFERMEDAD_NO
+  descripcion: 'Si P3_1_Ha_Presentado_Enfermedad = 2: P3_1_Cuál_Enfermedad, P3_1_Tiempo_Enfermedad, P_3_1_Periodo_Enfermedad en 999 (salto)'
+  tipo: condicional
+  variables: &id028
+  - P3_1_Cuál_Enfermedad
+  - P3_1_Tiempo_Enfermedad
+  - P_3_1_Periodo_Enfermedad
+  aplica_si:
+    var: P3_1_Ha_Presentado_Enfermedad
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_1_Cuál_Enfermedad
+    nota: puede presentar 999 cuando P3_1_Ha_Presentado_Enfermedad es 2
+  - doc: DE
+    ubicacion: fila 119
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_ENFERMEDAD_SI
+  descripcion: 'Si P3_1_Ha_Presentado_Enfermedad = 1: P3_1_Cuál_Enfermedad, P3_1_Tiempo_Enfermedad, P_3_1_Periodo_Enfermedad diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id028
+  aplica_si:
+    var: P3_1_Ha_Presentado_Enfermedad
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_1_Cuál_Enfermedad
+  - doc: DE
+    ubicacion: fila 119
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_PERIODO_ENFERMEDAD_DOMINIO
+  descripcion: 'Periodo de la enfermedad: años, meses o 999'
+  tipo: dominio
+  variables:
+  - P_3_1_Periodo_Enfermedad
+  parametros:
+    valores:
+    - Año(s)
+    - Mes(es)
+    - Años
+    - Meses
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P_3_1_Periodo_Enfermedad
+  - doc: DE
+    ubicacion: fila 121
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_TIEMPO_ENFERMEDAD_EDAD
+  descripcion: El tiempo de enfermedad en años no supera la edad
+  tipo: comparacion
+  aplica_si:
+    var: P_3_1_Periodo_Enfermedad
+    en:
+    - Año(s)
+    - Años
+  parametros:
+    izquierda:
+      var: P3_1_Tiempo_Enfermedad
+    operador: <=
+    derecha:
+      var: Edad
+    especiales:
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_1_Tiempo_Enfermedad
+    nota: que el tiempo reportado no supere la edad
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_MEDICAMENTO_NO
+  descripcion: 'Si P3_2_Ha_Tomado_Medicamento = 2: P3_2_Cuál_Medicamento en 999 (salto)'
+  tipo: condicional
+  variables: &id029
+  - P3_2_Cuál_Medicamento
+  aplica_si:
+    var: P3_2_Ha_Tomado_Medicamento
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_2_Cuál_Medicamento
+    nota: puede presentar 999 cuando P3_2_Ha_Tomado_Medicamento es 2
+  - doc: DE
+    ubicacion: fila 123
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_MEDICAMENTO_SI
+  descripcion: 'Si P3_2_Ha_Tomado_Medicamento = 1: P3_2_Cuál_Medicamento diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id029
+  aplica_si:
+    var: P3_2_Ha_Tomado_Medicamento
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_2_Cuál_Medicamento
+  - doc: DE
+    ubicacion: fila 123
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_P3_3_NINGUNO
+  descripcion: 'P3_3: Ninguno = 1 solo si no se marca ningún medicamento'
+  tipo: exclusion_ninguno
+  variables:
+  - P3_3_Ninguno
+  parametros:
+    opciones:
+    - P3_3_Antituberculosos
+    - P3_3_Furosemida
+    - P3_3_Aspirinas
+    - P3_3_Gentamicina
+    - P3_3_Azitromicina
+    - P3_3_Cefalexina
+    - P3_3_Ibuprofeno
+    - P3_3_Naproxeno
+    ninguno: P3_3_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_3_Antituberculosos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_P3_4_NINGUNO
+  descripcion: 'P3_4: Ninguno = 1 solo si no se marca ningún medicamento'
+  tipo: exclusion_ninguno
+  variables:
+  - P3_4_Ninguno
+  parametros:
+    opciones:
+    - P3_4_Antituberculosos
+    - P3_4_Furosemida
+    - P3_4_Aspirinas
+    - P3_4_Gentamicina
+    - P3_4_Azitromicina
+    - P3_4_Cefalexina
+    - P3_4_Ibuprofeno
+    - P3_4_Naproxeno
+    ninguno: P3_4_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_4_Antituberculosos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_FAMILIARES_DETALLE
+  descripcion: 'Familiares con pérdida auditiva = 1: al menos uno de padres, abuelos o hermanos = 1'
+  tipo: al_menos_uno
+  variables:
+  - P35_A_Padres
+  - P35_A_Abuelos
+  - P35_A_Hermanos
+  aplica_si:
+    var: P3_5_Familiares_Perdida_Auditiva
+    en:
+    - 1
+  parametros:
+    valor: 1
+    etiqueta: P3_5_familiares
+    explicacion: familiar con pérdida auditiva sin parentesco marcado
+  severidad: error
+  fuentes:
+  - doc: DE
+    ubicacion: fila 143
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_FAMILIARES_NO
+  descripcion: 'Familiares con pérdida auditiva = 2: padres, abuelos y hermanos en 2 o 999'
+  tipo: condicional
+  variables:
+  - P35_A_Padres
+  - P35_A_Abuelos
+  - P35_A_Hermanos
+  aplica_si:
+    var: P3_5_Familiares_Perdida_Auditiva
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 2
+      - 999
+    explicacion: sin familiares con pérdida auditiva pero con un parentesco marcado
+  severidad: error
+  fuentes:
+  - doc: DE
+    ubicacion: fila 143
+  - doc: DR
+    ubicacion: Preguntas, P-12
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_FAMILIARES_DOMINIO
+  descripcion: 'Parentesco con pérdida auditiva: 1, 2 o 999'
+  tipo: dominio
+  variables:
+  - P35_A_Padres
+  - P35_A_Abuelos
+  - P35_A_Hermanos
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P35_A_Padres
+  - doc: DE
+    ubicacion: fila 143
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_P3_6_NINGUNO
+  descripcion: 'P3_6: Ninguno = 1 solo si no se marca ningún síntoma de oído'
+  tipo: exclusion_ninguno
+  variables:
+  - P3_6_Ninguno
+  parametros:
+    opciones:
+    - P3_6_Acúfenos
+    - P3_6_Vértigo
+    - P3_6_Otalgia
+    - P3_6_Otitis
+    - P3_6_Otorrea
+    - P3_6_Prurito
+    ninguno: P3_6_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_6_Acúfenos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_P3_7_NINGUNO
+  descripcion: 'P3_7: Ninguno = 1 solo si no se marca ningún síntoma de oído'
+  tipo: exclusion_ninguno
+  variables:
+  - P3_7_Ninguno
+  parametros:
+    opciones:
+    - P3_7_Acúfenos
+    - P3_7_Vértigo
+    - P3_7_Otalgia
+    - P3_7_Otitis
+    - P3_7_Otorrea
+    - P3_7_Prurito
+    ninguno: P3_7_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_7_Acúfenos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_P3_7_ACUFENOS_EN_P3_6
+  descripcion: 'Síntoma Acúfenos marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Acúfenos
+  aplica_si:
+    var: P3_7_Acúfenos
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_P3_7_VERTIGO_EN_P3_6
+  descripcion: 'Síntoma Vértigo marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Vértigo
+  aplica_si:
+    var: P3_7_Vértigo
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_P3_7_OTALGIA_EN_P3_6
+  descripcion: 'Síntoma Otalgia marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Otalgia
+  aplica_si:
+    var: P3_7_Otalgia
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_P3_7_OTITIS_EN_P3_6
+  descripcion: 'Síntoma Otitis marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Otitis
+  aplica_si:
+    var: P3_7_Otitis
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_P3_7_OTORREA_EN_P3_6
+  descripcion: 'Síntoma Otorrea marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Otorrea
+  aplica_si:
+    var: P3_7_Otorrea
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_P3_7_PRURITO_EN_P3_6
+  descripcion: 'Síntoma Prurito marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Prurito
+  aplica_si:
+    var: P3_7_Prurito
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_ESCUCHA_CANALIZAR
+  descripcion: 'No escucha bien: Adolescente_A_Canalizar = 1 o justificación en observaciones'
+  tipo: condicional
+  variables:
+  - Adolescente_A_Canalizar
+  aplica_si:
+    var: P3_6_Escucha_Bien
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+    explicacion: 'no escucha bien y no está para canalizar: verificar observaciones'
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_6_Escucha_Bien
+    nota: la variable de canalización debe estar en 1 o tener la observación
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_OIDO_NO
+  descripcion: 'Si P3_7_Mejor_Algun_Oído = 2: P3_8_Cual_Oído en 999 (salto)'
+  tipo: condicional
+  variables: &id030
+  - P3_8_Cual_Oído
+  aplica_si:
+    var: P3_7_Mejor_Algun_Oído
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_8_Cual_Oído
+    nota: puede presentar 999 cuando P3_7_Mejor_Algun_Oído es 2
+  - doc: DE
+    ubicacion: fila 162
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_OIDO_SI
+  descripcion: 'Si P3_7_Mejor_Algun_Oído = 1: P3_8_Cual_Oído diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id030
+  aplica_si:
+    var: P3_7_Mejor_Algun_Oído
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_8_Cual_Oído
+  - doc: DE
+    ubicacion: fila 162
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_OIDO_DOMINIO
+  descripcion: 'Cuál oído: derecho, izquierdo o 999'
+  tipo: dominio
+  variables:
+  - P3_8_Cual_Oído
+  parametros:
+    valores:
+    - Oído derecho
+    - Oído izquierdo
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P3_8_Cual_Oído
+  - doc: DE
+    ubicacion: fila 162
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_HABITO_AUDIFONOS_NO
+  descripcion: 'Si Habito_Audifonos = 2: Frecuencia_Audifonos en 999 (salto)'
+  tipo: condicional
+  variables: &id031
+  - Frecuencia_Audifonos
+  aplica_si:
+    var: Habito_Audifonos
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Audifonos
+    nota: puede presentar 999 cuando Habito_Audifonos es 2
+  - doc: DE
+    ubicacion: fila 164
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_HABITO_AUDIFONOS_SI
+  descripcion: 'Si Habito_Audifonos = 1: Frecuencia_Audifonos diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id031
+  aplica_si:
+    var: Habito_Audifonos
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Audifonos
+  - doc: DE
+    ubicacion: fila 164
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_HABITO_MOTOCICLETA_NO
+  descripcion: 'Si Habito_Motocicleta = 2: Frecuencia_Motocicleta en 999 (salto)'
+  tipo: condicional
+  variables: &id032
+  - Frecuencia_Motocicleta
+  aplica_si:
+    var: Habito_Motocicleta
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Motocicleta
+    nota: puede presentar 999 cuando Habito_Motocicleta es 2
+  - doc: DE
+    ubicacion: fila 166
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_HABITO_MOTOCICLETA_SI
+  descripcion: 'Si Habito_Motocicleta = 1: Frecuencia_Motocicleta diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id032
+  aplica_si:
+    var: Habito_Motocicleta
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Motocicleta
+  - doc: DE
+    ubicacion: fila 166
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_HABITO_DISCOTECA_NO
+  descripcion: 'Si Habito_Discoteca = 2: Frecuencia_Discoteca en 999 (salto)'
+  tipo: condicional
+  variables: &id033
+  - Frecuencia_Discoteca
+  aplica_si:
+    var: Habito_Discoteca
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Discoteca
+    nota: puede presentar 999 cuando Habito_Discoteca es 2
+  - doc: DE
+    ubicacion: fila 168
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_HABITO_DISCOTECA_SI
+  descripcion: 'Si Habito_Discoteca = 1: Frecuencia_Discoteca diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id033
+  aplica_si:
+    var: Habito_Discoteca
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Discoteca
+  - doc: DE
+    ubicacion: fila 168
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_HABITO_TEJO_NO
+  descripcion: 'Si Habito_Tejo = 2: Frecuencia_Tejo en 999 (salto)'
+  tipo: condicional
+  variables: &id034
+  - Frecuencia_Tejo
+  aplica_si:
+    var: Habito_Tejo
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Tejo
+    nota: puede presentar 999 cuando Habito_Tejo es 2
+  - doc: DE
+    ubicacion: fila 170
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_HABITO_TEJO_SI
+  descripcion: 'Si Habito_Tejo = 1: Frecuencia_Tejo diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id034
+  aplica_si:
+    var: Habito_Tejo
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Tejo
+  - doc: DE
+    ubicacion: fila 170
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_HABITO_POLIGONO_NO
+  descripcion: 'Si Habito_Poligono = 2: Frecuencia_Poligono en 999 (salto)'
+  tipo: condicional
+  variables: &id035
+  - Frecuencia_Poligono
+  aplica_si:
+    var: Habito_Poligono
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Poligono
+    nota: puede presentar 999 cuando Habito_Poligono es 2
+  - doc: DE
+    ubicacion: fila 172
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_HABITO_POLIGONO_SI
+  descripcion: 'Si Habito_Poligono = 1: Frecuencia_Poligono diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id035
+  aplica_si:
+    var: Habito_Poligono
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Poligono
+  - doc: DE
+    ubicacion: fila 172
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_HABITO_FREC_DOMINIO
+  descripcion: 'Frecuencia del hábito: Siempre, A veces, Rara vez o 999'
+  tipo: dominio
+  variables:
+  - Frecuencia_Audifonos
+  - Frecuencia_Motocicleta
+  - Frecuencia_Discoteca
+  - Frecuencia_Tejo
+  - Frecuencia_Poligono
+  parametros:
+    valores:
+    - Siempre
+    - A veces
+    - Rara vez
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable Frecuencia_Audifonos
+  - doc: DE
+    ubicacion: fila 164
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_FUMA_NO
+  descripcion: 'Si P4_1_Fuma = 2: P4_1_Cuantos_Cigarrillos, P4_1_Tiempo_Fuma, P4_1_Periodo_Fuma en 999 (salto)'
+  tipo: condicional
+  variables: &id036
+  - P4_1_Cuantos_Cigarrillos
+  - P4_1_Tiempo_Fuma
+  - P4_1_Periodo_Fuma
+  aplica_si:
+    var: P4_1_Fuma
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P4_1_Cuantos_Cigarrillos
+    nota: puede presentar 999 cuando P4_1_Fuma es 2
+  - doc: DE
+    ubicacion: fila 174
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RE_FUMA_SI
+  descripcion: 'Si P4_1_Fuma = 1: P4_1_Cuantos_Cigarrillos, P4_1_Tiempo_Fuma, P4_1_Periodo_Fuma diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id036
+  aplica_si:
+    var: P4_1_Fuma
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P4_1_Cuantos_Cigarrillos
+  - doc: DE
+    ubicacion: fila 174
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RE_PERIODO_FUMA_DOMINIO
+  descripcion: 'Periodo de consumo: años, meses o 999'
+  tipo: dominio
+  variables:
+  - P4_1_Periodo_Fuma
+  parametros:
+    valores:
+    - Año(s)
+    - Mes(es)
+    - Años
+    - Meses
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P4_1_Periodo_Fuma
+  - doc: DE
+    ubicacion: fila 176
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_CANALIZAR_P4_FUMA
+  descripcion: 'Si fuma: Adolescente_A_Canalizar = 1'
+  tipo: condicional
+  variables:
+  - Adolescente_A_Canalizar
+  aplica_si:
+    var: P4_1_Fuma
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+    explicacion: fuma y no está para canalizar
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P4_1_Fuma
+    nota: si tiene valor 1, Adolescente_A_Canalizar debe estar en 1
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_CANALIZAR_P41_SSSN
+  descripcion: 'Si usa vapeador o dispositivo electrónico: Adolescente_A_Canalizar = 1'
+  tipo: condicional
+  variables:
+  - Adolescente_A_Canalizar
+  aplica_si:
+    var: P41_1_Uso_SEAN_SSSN
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+    explicacion: usa vapeador o dispositivo electrónico y no está para canalizar
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P41_1_Uso_SEAN_SSSN
+    nota: si tiene valor 1, Adolescente_A_Canalizar debe estar en 1
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_CANALIZAR_P4_PSICOACTIVAS
+  descripcion: 'Si consume sustancias psicoactivas: Adolescente_A_Canalizar = 1'
+  tipo: condicional
+  variables:
+  - Adolescente_A_Canalizar
+  aplica_si:
+    var: P4_2_Sustancias_Psicoactivas
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+    explicacion: consume sustancias psicoactivas y no está para canalizar
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P4_2_Sustancias_Psicoactivas
+    nota: si tiene valor 1, Adolescente_A_Canalizar debe estar en 1
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RE_TABACO_REVISION
+  descripcion: 'Fuma, usa vapeadores o consume sustancias: verificar recomendaciones en observaciones'
+  tipo: revision
+  estado: revision_humana
+  variables:
+  - P4_1_Fuma
+  - P41_1_Uso_SEAN_SSSN
+  - P4_2_Sustancias_Psicoactivas
+  - Observaciones
+  aplica_si:
+    alguna:
+    - var: P4_1_Fuma
+      en:
+      - 1
+    - var: P41_1_Uso_SEAN_SSSN
+      en:
+      - 1
+    - var: P4_2_Sustancias_Psicoactivas
+      en:
+      - 1
+  parametros:
+    solicitud: Verificar que observaciones registre las recomendaciones sobre el consumo.
+  severidad: revision
+  fuentes:
+  - doc: GR
+    ubicacion: Base antecedentes de salud adolescentes, variable P4_1_Fuma
+    nota: en observaciones se deben dejar recomendaciones
+  accion: Verificar contra el formato físico y corregir en el aplicativo.

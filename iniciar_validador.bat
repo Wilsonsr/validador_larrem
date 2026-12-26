@@ -3,7 +3,6 @@ REM Validador LARREM - inicia la aplicacion en el navegador.
 REM La primera vez crea un entorno de Python en la carpeta .venv e instala las dependencias.
 setlocal
 cd /d "%~dp0"
-chcp 65001 >nul
 
 set "PY="
 where py >nul 2>nul && set "PY=py -3"
@@ -39,7 +38,6 @@ if not defined INSTALAR (
 )
 if defined INSTALAR (
   echo Instalando o actualizando dependencias ^(requiere internet, puede tardar unos minutos^)...
-  ".venv\Scripts\python.exe" -m pip install --upgrade pip
   ".venv\Scripts\python.exe" -m pip install -r requirements.txt
   if errorlevel 1 (
     echo.

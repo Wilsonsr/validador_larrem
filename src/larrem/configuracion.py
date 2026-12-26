@@ -33,7 +33,7 @@ TIPOS_REGLA = (
     "exclusion_ninguno", "recodificacion_mapa", "recodificacion_agrupada",
     "recodificacion_intervalos", "recodificacion_razon", "comparacion", "unicidad",
     "consistencia_grupo", "periodo", "fecha_valida", "ambito", "almacenado_como_texto",
-    "funcion", "revision",
+    "funcion", "revision", "cruce",
 )
 
 
@@ -154,7 +154,7 @@ class DecisionPendiente(BaseModel):
     efecto_en_validador: str
     reglas: list[str] = Field(default_factory=list)
     pregunta: str
-    responsable_sugerido: str = "Equipo técnico de bases de aire"
+    responsable_sugerido: str = "Equipo técnico de la temática"
     respuesta: str | None = None
     fecha_respuesta: date | None = None
 
@@ -171,6 +171,7 @@ class Tematica(BaseModel):
     model_config = ConfigDict(extra="forbid")
     codigo: str
     nombre: str
+    nombre_corto: str | None = None
     version_configuracion: str
     fecha_configuracion: date
     documentos: list[Documento]

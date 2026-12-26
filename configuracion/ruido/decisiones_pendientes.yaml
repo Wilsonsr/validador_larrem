@@ -1,0 +1,435 @@
+# Decisiones pendientes de la temática RUIDO (preguntas P-01 a P-26 del diagnóstico para el equipo).
+# Mientras no tengan respuesta, el validador aplica lo indicado en `efecto_en_validador`.
+# Para registrar la respuesta: complete `respuesta` y `fecha_respuesta`, ajuste las reglas
+# enlazadas, suba su `version` y cambie `version_configuracion` en tematica.yaml.
+
+decisiones:
+- id: DP-R01
+  tema: Formato (P-01)
+  poblaciones: &id001
+  - enc_adultos
+  - test_adultos
+  - enc_adolescentes
+  - test_adolescentes
+  diferencia: El diccionario describe códigos (Sexo 1 = Hombre, 2 = Mujer; Percibe ruido 1/2) y las bases traen textos (Mujer, A veces, Contributivo (EPS)).
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-01
+  efecto_en_validador: 'Mientras tanto: Se acepta el texto de la base y su código equivalente.'
+  pregunta: ¿Se valida el texto que exporta SIVIGILA y se actualiza el diccionario?
+  reglas:
+  - RA_SEXO_DOMINIO
+  - RA_AFILIACION_DOMINIO
+  - RA_PERCIBE_DOMINIO
+  - SA_SEXO_DOMINIO
+  - SA_AFILIACION_DOMINIO
+  - RE_SEXO_DOMINIO
+  - RE_AFILIACION_DOMINIO
+  - SE_SEXO_DOMINIO
+  - SE_AFILIACION_DOMINIO
+- id: DP-R02
+  tema: Formato (P-02)
+  poblaciones: *id001
+  diferencia: El diccionario dice E = Suroccidente y C = Centro Oriente en el acta; en las bases es al revés (AR05E con Centro Oriente en 618 actas, AR05C
+    con Sur Occidente en 507).
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-02
+  efecto_en_validador: 'Mientras tanto: Se valida como en las bases, igual que en aire.'
+  pregunta: ¿Se corrige el diccionario?
+  reglas:
+  - RA_ACTA_SUBRED
+  - SA_ACTA_SUBRED
+  - RE_ACTA_SUBRED
+  - SE_ACTA_SUBRED
+- id: DP-R03
+  tema: Formato (P-03)
+  poblaciones: *id001
+  diferencia: 'Tipo de documento: el diccionario de adultos no dice Documento de Extranjería ni Cédula de Extranjería como en la base, y el de adolescentes
+    no incluye Cédula de Extranjería (1 caso).'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-03
+  efecto_en_validador: 'Mientras tanto: Lista de la base; el caso de adolescente como alerta.'
+  pregunta: ¿Cuál es la lista válida por población?
+  reglas:
+  - RA_TIPO_DOCUMENTO_DOMINIO
+  - SA_TIPO_DOCUMENTO_DOMINIO
+  - RE_TIPO_DOCUMENTO_DOMINIO
+  - RE_TIPO_DOCUMENTO_CE
+  - SE_TIPO_DOCUMENTO_DOMINIO
+  - SE_TIPO_DOCUMENTO_CE
+- id: DP-R04
+  tema: Formato (P-04)
+  poblaciones: *id001
+  diferencia: Otro_Barrio, Otra_EAPB, Factura_Visita, Nro_Adicion, Vigencia y P1_2_Otro_Barrio_Institución están en la base pero no en el diccionario.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-04
+  efecto_en_validador: 'Mientras tanto: Solo Barrio/Otro_Barrio y EAPB/Otra_EAPB, según la guía.'
+  pregunta: ¿Qué valores admiten?
+  reglas:
+  - RA_BARRIO_REQUERIDO
+  - RA_EAPB_OTRA
+  - RA_VIGENCIA_2025
+  - SA_BARRIO_REQUERIDO
+  - SA_EAPB_OTRA
+  - RE_BARRIO_REQUERIDO
+  - RE_EAPB_OTRA
+  - RE_VIGENCIA_2025
+  - RE_COLEGIO_BARRIO_REQUERIDO
+  - SE_BARRIO_REQUERIDO
+  - SE_EAPB_OTRA
+- id: DP-R05
+  tema: Formato (P-05)
+  poblaciones: *id001
+  diferencia: ¿Son la misma variable Teléfono/Telefono, Actividad_Laboral/P1_4_Actividad_Laboral, P4_2_1_Uso_SEAN_SSSN/P41_1_Uso_SEAN_SSSN, Afiliación_SGSS/Regimen
+    y Otra_EAPB/Otra_EPS?
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-05
+  efecto_en_validador: Se aceptan como la misma variable mediante equivalencias de nombres de columna.
+  pregunta: ¿Son la misma variable Teléfono/Telefono, Actividad_Laboral/P1_4_Actividad_Laboral, P4_2_1_Uso_SEAN_SSSN/P41_1_Uso_SEAN_SSSN, Afiliación_SGSS/Regimen
+    y Otra_EAPB/Otra_EPS?
+- id: DP-R06
+  tema: Test (P-06)
+  poblaciones:
+  - test_adultos
+  diferencia: Las opciones del test difieren del diccionario (Sólo ligeramente problemático, Bastante mala, Muy mala, redacción de P10). La guía coincide
+    con la base.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-06
+  efecto_en_validador: 'Mientras tanto: Se usa la redacción de la guía.'
+  pregunta: ¿Manda la guía?
+  reglas:
+  - SA_PROBLEMA_DOMINIO
+  - SA_CALIDAD_DOMINIO
+  - SA_PAREJA_DOMINIO
+- id: DP-R07
+  tema: Test (P-07)
+  poblaciones:
+  - test_adolescentes
+  diferencia: 'Horas_Dormir en adolescentes: el diccionario dice 5-7, 7-8, 8-9 horas; la guía y la base, 5-6:59, 7-7:59, 8-8:59.'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-07
+  efecto_en_validador: 'Mientras tanto: Las categorías de la guía.'
+  pregunta: ¿Cuál es la oficial?
+  reglas:
+  - SE_HORAS_DORMIR_DOMINIO
+- id: DP-R08
+  tema: Test (P-08)
+  poblaciones:
+  - test_adultos
+  diferencia: El diccionario da al ICSP un rango de 0 a 20, pero 7 componentes de 0 a 3 suman hasta 21.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-08
+  efecto_en_validador: 'Mientras tanto: 0 a 21.'
+  pregunta: ¿El rango es 0 a 21?
+  reglas:
+  - SA_ICSP_RANGO
+- id: DP-R09
+  tema: Dominios (P-09)
+  poblaciones:
+  - enc_adultos
+  diferencia: En afectación por lugar (P2_3) el diccionario admite NP y NA; la base trae N/A (876 en estudio, 338 en patio).
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-09
+  efecto_en_validador: 'Mientras tanto: N/A se acepta como NA.'
+  pregunta: ¿Qué diferencia hay entre NP y NA, y N/A equivale a NA?
+  reglas:
+  - RA_AFECTACION_DOMINIO
+- id: DP-R10
+  tema: Dominios (P-10)
+  poblaciones:
+  - enc_adultos
+  diferencia: 'Servicio militar: el diccionario admite 9 y NA; la guía dice que no debe haber 999 ni 9.'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-10
+  efecto_en_validador: 'Mientras tanto: Alerta si aparece 9.'
+  pregunta: ¿Se admite 9?
+  reglas:
+  - RA_SERVICIO_MILITAR_DOMINIO
+  - RA_SERVICIO_MILITAR_9
+- id: DP-R11
+  tema: Dominios (P-11)
+  poblaciones: &id002
+  - enc_adultos
+  - enc_adolescentes
+  diferencia: 'Tiempo de residencia: el instructivo pide mínimo 2 años, la guía 1 año y el diccionario dice que desde 2026 es 1 año. Hay 193 adultos con
+    1 año.'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-11
+  efecto_en_validador: 'Mientras tanto: Mínimo 1 año.'
+  pregunta: ¿El criterio 2026 es 1 año?
+  reglas:
+  - RA_TIEMPO_RESIDENCIA_RANGO
+  - RE_TIEMPO_RESIDENCIA_RANGO
+- id: DP-R12
+  tema: Saltos (P-12)
+  poblaciones: *id002
+  diferencia: 'Familiares con pérdida auditiva = No: el diccionario pide 999 en padres, abuelos y hermanos, y la base trae 2 (1.820 adultos y 1.260 adolescentes).'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-12
+  efecto_en_validador: 'Mientras tanto: Se aceptan 2 y 999.'
+  pregunta: ¿Cuál es correcto?
+  reglas:
+  - RA_FAMILIARES_NO
+  - RA_FAMILIARES_DOMINIO
+  - RE_FAMILIARES_NO
+  - RE_FAMILIARES_DOMINIO
+- id: DP-R13
+  tema: Saltos (P-13)
+  poblaciones:
+  - enc_adultos
+  diferencia: 806 adultos que nunca perciben ruido tienen todas las molestias en No, incluido Ninguno.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-13
+  efecto_en_validador: 'Mientras tanto: No se marca.'
+  pregunta: ¿Ninguno debería ser Sí, o todas 999?
+  reglas:
+  - RA_MOLESTIA_NINGUNO
+- id: DP-R14
+  tema: Saltos (P-14)
+  poblaciones: *id002
+  diferencia: La guía dice que el valor de cada fuente de ruido va en 999 cuando las fuentes de P2_8 están en No, y las enumera todas.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-14
+  efecto_en_validador: 'Mientras tanto: Cada valor depende de su fuente.'
+  pregunta: ¿Cada valor depende solo de su propia fuente?
+  reglas:
+  - RA_FUENTE_ACTIVIDADES_INDUSTRIALES_NO
+  - RA_FUENTE_ACTIVIDADES_INDUSTRIALES_SI
+  - RA_FUENTE_DISCOTECAS_BARES_NO
+  - RA_FUENTE_DISCOTECAS_BARES_SI
+  - RA_FUENTE_TRAFICO_AEREO_NO
+  - RA_FUENTE_TRAFICO_AEREO_SI
+  - RA_FUENTE_TRAFICO_TERRESTRE_NO
+  - RA_FUENTE_TRAFICO_TERRESTRE_SI
+  - RA_FUENTE_IGLESIAS_NO
+  - RA_FUENTE_IGLESIAS_SI
+  - RA_FUENTE_PREGONEO_NO
+  - RA_FUENTE_PREGONEO_SI
+  - RA_FUENTE_COMERCIO_NO
+  - RA_FUENTE_COMERCIO_SI
+  - RA_FUENTE_INSTITUCIONES_EDUCATIVAS_NO
+  - RA_FUENTE_INSTITUCIONES_EDUCATIVAS_SI
+  - RA_FUENTE_ENTORNO_HABITACIONAL_NO
+  - RA_FUENTE_ENTORNO_HABITACIONAL_SI
+  - RA_FUENTE_ESPACIO_PUBLICO_NO
+  - RA_FUENTE_ESPACIO_PUBLICO_SI
+  - RA_FUENTE_OTRO_NO
+  - RA_FUENTE_OTRO_SI
+  - RA_FUENTE_VALOR_DOMINIO
+  - RA_FUENTE_OTRA_CUAL_NO
+  - RA_FUENTE_OTRA_CUAL_SI
+  - RE_FUENTE_ACTIVIDADES_INDUSTRIALES_NO
+  - RE_FUENTE_ACTIVIDADES_INDUSTRIALES_SI
+  - RE_FUENTE_DISCOTECAS_BARES_NO
+  - RE_FUENTE_DISCOTECAS_BARES_SI
+  - RE_FUENTE_TRAFICO_AEREO_NO
+  - RE_FUENTE_TRAFICO_AEREO_SI
+  - RE_FUENTE_TRAFICO_TERRESTRE_NO
+  - RE_FUENTE_TRAFICO_TERRESTRE_SI
+  - RE_FUENTE_IGLESIAS_NO
+  - RE_FUENTE_IGLESIAS_SI
+  - RE_FUENTE_PREGONEO_NO
+  - RE_FUENTE_PREGONEO_SI
+  - RE_FUENTE_COMERCIO_NO
+  - RE_FUENTE_COMERCIO_SI
+  - RE_FUENTE_INSTITUCIONES_EDUCATIVAS_NO
+  - RE_FUENTE_INSTITUCIONES_EDUCATIVAS_SI
+  - RE_FUENTE_ENTORNO_HABITACIONAL_NO
+  - RE_FUENTE_ENTORNO_HABITACIONAL_SI
+  - RE_FUENTE_ESPACIO_PUBLICO_NO
+  - RE_FUENTE_ESPACIO_PUBLICO_SI
+  - RE_FUENTE_OTRO_NO
+  - RE_FUENTE_OTRO_SI
+  - RE_FUENTE_VALOR_DOMINIO
+  - RE_FUENTE_OTRA_CUAL_NO
+  - RE_FUENTE_OTRA_CUAL_SI
+- id: DP-R15
+  tema: Saltos (P-15)
+  poblaciones: *id002
+  diferencia: 'Lo mismo para las frecuencias de hábitos:'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-15
+  efecto_en_validador: 'Mientras tanto: Cada frecuencia depende de su hábito.'
+  pregunta: ¿cada frecuencia depende solo de su hábito?
+  reglas:
+  - RA_HABITO_AUDIFONOS_NO
+  - RA_HABITO_AUDIFONOS_SI
+  - RA_HABITO_MOTOCICLETA_NO
+  - RA_HABITO_MOTOCICLETA_SI
+  - RA_HABITO_DISCOTECA_NO
+  - RA_HABITO_DISCOTECA_SI
+  - RA_HABITO_TEJO_NO
+  - RA_HABITO_TEJO_SI
+  - RA_HABITO_POLIGONO_NO
+  - RA_HABITO_POLIGONO_SI
+  - RA_HABITO_FREC_DOMINIO
+  - RE_HABITO_AUDIFONOS_NO
+  - RE_HABITO_AUDIFONOS_SI
+  - RE_HABITO_MOTOCICLETA_NO
+  - RE_HABITO_MOTOCICLETA_SI
+  - RE_HABITO_DISCOTECA_NO
+  - RE_HABITO_DISCOTECA_SI
+  - RE_HABITO_TEJO_NO
+  - RE_HABITO_TEJO_SI
+  - RE_HABITO_POLIGONO_NO
+  - RE_HABITO_POLIGONO_SI
+  - RE_HABITO_FREC_DOMINIO
+- id: DP-R16
+  tema: Coherencia (P-16)
+  poblaciones:
+  - enc_adultos
+  diferencia: La guía pide revisar insomnio frente a dificultad para dormir e interrupción del sueño, sin decir qué combinación es incoherente.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-16
+  efecto_en_validador: 'Mientras tanto: Revisión humana.'
+  pregunta: ¿Por ejemplo, insomnio Sí con dificultad Nunca? ¿Error o alerta?
+  reglas:
+  - RA_INSOMNIO_REVISION
+- id: DP-R17
+  tema: Coherencia (P-17)
+  poblaciones: *id001
+  diferencia: Población especial debe ser régimen subsidiado y migrante de otro país.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-17
+  efecto_en_validador: 'Mientras tanto: Alerta.'
+  pregunta: ¿Es error o alerta, y aplica a desplazados y personas con discapacidad?
+  reglas:
+  - RA_PE_REGIMEN
+  - RA_MIGRANTE_PAIS
+  - SA_PE_REGIMEN
+  - SA_MIGRANTE_PAIS
+  - RE_PE_REGIMEN
+  - RE_MIGRANTE_PAIS
+  - SE_PE_REGIMEN
+  - SE_MIGRANTE_PAIS
+- id: DP-R18
+  tema: Coherencia (P-18)
+  poblaciones: *id002
+  diferencia: 'Horas de permanencia frente a ocupación: la guía pide concordancia pero no da un criterio.'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-18
+  efecto_en_validador: 'No hay regla: queda fuera de la validación automática hasta tener un criterio.'
+  pregunta: ¿Se deja como revisión humana?
+- id: DP-R19
+  tema: Coherencia (P-19)
+  poblaciones:
+  - enc_adultos
+  - enc_adolescentes
+  - test_adultos
+  diferencia: 'Canalización: en adolescentes, fumar, vapear o consumir sustancias exige canalizar; en adultos, no escuchar bien exige canalizar u observación.'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-19
+  efecto_en_validador: 'Mientras tanto: Solo las reglas escritas en la guía.'
+  pregunta: ¿Aplica fumar también a adultos? ¿Dónde se registra la canalización por Epworth de 16 o más?
+  reglas:
+  - RA_ESCUCHA_CANALIZAR
+  - SA_EPWORTH_CANALIZACION
+  - RE_ESCUCHA_CANALIZAR
+  - RE_CANALIZAR_P4_FUMA
+  - RE_CANALIZAR_P41_SSSN
+  - RE_CANALIZAR_P4_PSICOACTIVAS
+- id: DP-R20
+  tema: Coherencia (P-20)
+  poblaciones: *id002
+  diferencia: 'Personas en la unidad frente a tipo de unidad:'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-20
+  efecto_en_validador: 'No hay regla: no se marca ningún número de personas como atípico.'
+  pregunta: ¿desde cuántas personas se considera atípico (por ejemplo, en una habitación)?
+- id: DP-R21
+  tema: Cruce (P-21)
+  poblaciones: *id001
+  diferencia: 21 test de adultos y 11 de adolescentes tienen fecha distinta a la de su encuesta.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-21
+  efecto_en_validador: 'Mientras tanto: Alerta si la fecha difiere.'
+  pregunta: ¿Debe ser la misma fecha o hay un margen?
+  reglas:
+  - XA_FECHA
+  - XE_FECHA
+- id: DP-R22
+  tema: Cruce (P-22)
+  poblaciones: *id001
+  diferencia: ¿La llave del cruce es el documento (como en los archivos _CRUCE) o el acta? Si el acta no coincide, ¿cuál base se corrige?
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-22
+  efecto_en_validador: 'Mientras tanto: Llave documento; el acta distinta como error en el test.'
+  pregunta: ¿La llave del cruce es el documento (como en los archivos _CRUCE) o el acta? Si el acta no coincide, ¿cuál base se corrige?
+  reglas:
+  - XA_TEST_FALTANTE
+  - XA_ENCUESTA_FALTANTE
+  - XA_ACTA
+  - XE_TEST_FALTANTE
+  - XE_ENCUESTA_FALTANTE
+  - XE_ACTA
+- id: DP-R23
+  tema: Cruce (P-23)
+  poblaciones: *id001
+  diferencia: 'Horas de sueño frente a permanencia: adultos con horas numéricas y adolescentes con rangos (“mayor o estar entre el rango”).'
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-23
+  efecto_en_validador: 'Adultos: alerta si las horas de sueño del test no son menores que las horas de permanencia de la encuesta. Adolescentes: no se ejecuta
+    (las horas de sueño vienen en rangos).'
+  pregunta: ¿Confirman la regla para cada población?
+  reglas:
+  - XA_HORAS_SUENO
+- id: DP-R24
+  tema: Puntajes (P-24)
+  poblaciones:
+  - test_adultos
+  - test_adolescentes
+  diferencia: 149 test de adultos y 79 de adolescentes no tienen puntajes.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-24
+  efecto_en_validador: El test sin puntaje se marca como alerta (etapa recodificación) y las sumas quedan no evaluables; no se marca como error.
+  pregunta: ¿Se exigen en otra etapa o fecha, y quién califica?
+  reglas:
+  - SA_TEST_CALIFICADO
+  - SE_TEST_CALIFICADO
+- id: DP-R25
+  tema: Puntajes (P-25)
+  poblaciones:
+  - test_adolescentes
+  diferencia: 35 test de Cleveland tienen algún componente distinto a la tabla del anexo 6 y 2 tienen todo en 0.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-25
+  efecto_en_validador: 'Mientras tanto: Alerta, no error.'
+  pregunta: ¿Confirman la tabla, con las preguntas 2, 5, 7, 11 y 13 invertidas?
+  reglas:
+  - SE_COMPONENTE_RESPUESTA
+- id: DP-R26
+  tema: Periodo (P-26)
+  poblaciones: *id002
+  diferencia: 23 encuestas fechadas en 2026 tienen la vigencia “Octubre - diciembre 2025”.
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas para el equipo, P-26
+  efecto_en_validador: 'Mientras tanto: Alerta.'
+  pregunta: ¿Es un error de vigencia?
+  reglas:
+  - RA_VIGENCIA_2025
+  - RE_VIGENCIA_2025

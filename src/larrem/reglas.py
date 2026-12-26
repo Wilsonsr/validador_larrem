@@ -149,10 +149,13 @@ def _patron(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> Iterator[Resu
             elif codigo(c) in no_eval:
                 motivo = r.parametros["no_evaluables"].get(c.texto) or next(iter(r.parametros["no_evaluables"].values()))
                 yield Resultado(reg, v, NO_EVALUABLE, c.texto, motivo=motivo)
-            elif codigo(c) in permitidos or patron.fullmatch(c.texto):
+            elif codigo(c) in permitidos or patron.fullmatch(
+                    str(c.original) if r.parametros.get("sobre_original") and isinstance(c.original, str) else c.texto):
                 yield Resultado(reg, v, CUMPLE)
             else:
-                yield Resultado(reg, v, INCUMPLE, c.texto, esperado, "el valor no cumple el formato documentado")
+                obs = repr(c.original) if r.parametros.get("sobre_original") and isinstance(c.original, str) else c.texto
+                yield Resultado(reg, v, INCUMPLE, obs, esperado,
+                                r.parametros.get("explicacion", "el valor no cumple el formato documentado"))
 
 
 def _rango(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> Iterator[Resultado]:
@@ -279,6 +282,9 @@ def _exclusion_ninguno(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> It
             yield Resultado(reg, ninguno, NO_EVALUABLE, fuera, motivo="hay respuestas fuera de 1/2 en el grupo")
             continue
         alguna = any(cods[v] == si for v in opciones)
+        if p.get("solo_contradiccion") and not alguna:
+            yield Resultado(reg, ninguno, CUMPLE)  # sin opciones marcadas no se exige 'ninguno' (decisión pendiente)
+            continue
         esperado = no if alguna else si
         if cods[ninguno] == esperado:
             yield Resultado(reg, ninguno, CUMPLE)
@@ -683,6 +689,100 @@ def _funcion(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> Iterator[Res
     yield from REGISTRO_FUNCIONES[nombre](r, regs, ctx)
 
 
+def _cruce(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> Iterator[Resultado]:
+    """Cruce entre dos bases cargadas a la vez (por ejemplo, encuesta y test de la misma persona).
+
+    parametros: base, par (códigos de población), llave (variable común, o llave_base / llave_par),
+    modo: par_faltante | base_faltante | igual | comparacion; var_base y var_par para igual/comparacion;
+    operador para comparacion (par <operador> base). El resultado se asigna al registro de `par`,
+    salvo par_faltante, que se asigna al de `base`.
+    """
+    p = r.parametros
+    llave_b, llave_p = p.get("llave_base", p.get("llave")), p.get("llave_par", p.get("llave"))
+    base = [g for g in regs if g.poblacion == p["base"]]
+    par = [g for g in regs if g.poblacion == p["par"]]
+    if not base or not par:
+        return  # falta una de las dos bases en la ejecución: el cruce no se hace
+
+    def k(reg: RegistroDatos, var: str) -> str | None:
+        c = reg.valores.get(var)
+        if c is None or c.vacia:
+            return None
+        return re.sub(r"[\s.\-]", "", c.texto).upper()
+
+    idx_base: dict[str, list[RegistroDatos]] = defaultdict(list)
+    idx_par: dict[str, list[RegistroDatos]] = defaultdict(list)
+    for g in base:
+        if k(g, llave_b):
+            idx_base[k(g, llave_b)].append(g)
+    for g in par:
+        if k(g, llave_p):
+            idx_par[k(g, llave_p)].append(g)
+    modo = p["modo"]
+    etiqueta = p.get("etiqueta", f"{llave_p}")
+    if modo == "par_faltante":
+        for g in base:
+            kk = k(g, llave_b)
+            if kk is None:
+                yield Resultado(g, etiqueta, NO_EVALUABLE, motivo=f"{llave_b} vacío: no se puede cruzar")
+            elif kk in idx_par:
+                yield Resultado(g, etiqueta, CUMPLE)
+            else:
+                yield Resultado(g, etiqueta, INCUMPLE, f"{llave_b} sin registro en la otra base",  # sin el valor: puede ser dato personal
+                                p.get("esperado", "registro correspondiente en la otra base"),
+                                p.get("explicacion", "no se encontró el registro correspondiente en la otra base"))
+        return
+    for g in par:
+        kk = k(g, llave_p)
+        if kk is None:
+            yield Resultado(g, etiqueta, NO_EVALUABLE, motivo=f"{llave_p} vacío: no se puede cruzar")
+            continue
+        socios = idx_base.get(kk)
+        if modo == "base_faltante":
+            if socios:
+                yield Resultado(g, etiqueta, CUMPLE)
+            else:
+                yield Resultado(g, etiqueta, INCUMPLE, f"{llave_p} sin registro en la otra base",
+                                p.get("esperado", "registro correspondiente en la otra base"),
+                                p.get("explicacion", "no se encontró el registro correspondiente en la otra base"))
+            continue
+        if not socios:
+            yield Resultado(g, etiqueta, NO_APLICA)  # sin pareja: lo informa la regla de faltantes
+            continue
+        vb, vp = p["var_base"], p["var_par"]
+        cp = g.valores.get(vp)
+        cbs = [s.valores.get(vb) for s in socios]
+        if cp is None or any(c is None for c in cbs):
+            yield Resultado(g, etiqueta, NO_EVALUABLE, motivo="columna ausente en alguna de las bases")
+            continue
+        if cp.vacia or all(c.vacia for c in cbs):
+            yield Resultado(g, etiqueta, NO_EVALUABLE, motivo="valor vacío en alguna de las bases")
+            continue
+        if modo == "igual":
+            def norm(c: Celda) -> str:
+                f = interpretar_fecha(c)[0] if p.get("fecha") else None
+                return f.isoformat() if f else re.sub(r"[\s.\-]", "", c.clave).upper()
+            if any(norm(cp) == norm(c) for c in cbs if not c.vacia):
+                yield Resultado(g, etiqueta, CUMPLE)
+            else:
+                yield Resultado(g, etiqueta, INCUMPLE, f"{vp}={cp.texto}; {vb} en la otra base={cbs[0].texto}",
+                                p.get("esperado", f"{vp} igual a {vb}"),
+                                p.get("explicacion", "el dato no coincide entre las dos bases"))
+        else:  # comparacion numérica: par <operador> base
+            op = cnd._OPERADORES[p["operador"]]
+            especiales = cnd.conjunto(p.get("especiales", []))
+            if codigo(cp) in especiales or any(codigo(c) in especiales for c in cbs):
+                yield Resultado(g, etiqueta, NO_APLICA)
+                continue
+            if cp.numero is None or cbs[0].numero is None:
+                yield Resultado(g, etiqueta, NO_EVALUABLE, f"{vp}={cp.texto}; {vb}={cbs[0].texto}", motivo="valor no numérico")
+            elif op(cp.numero, cbs[0].numero):
+                yield Resultado(g, etiqueta, CUMPLE)
+            else:
+                yield Resultado(g, etiqueta, INCUMPLE, f"{vp}={cp.texto}; {vb} en la otra base={cbs[0].texto}",
+                                f"{vp} {p['operador']} {vb}", p.get("explicacion", "los valores no guardan la relación documentada"))
+
+
 IMPLEMENTACIONES: dict[str, Callable[[Regla, list[RegistroDatos], Contexto], Iterator[Resultado]]] = {
     "requerido": _requerido, "dominio": _dominio, "patron": _patron, "rango": _rango,
     "condicional": _condicional, "al_menos_uno": _al_menos_uno, "exclusion_ninguno": _exclusion_ninguno,
@@ -691,6 +791,7 @@ IMPLEMENTACIONES: dict[str, Callable[[Regla, list[RegistroDatos], Contexto], Ite
     "comparacion": _comparacion, "unicidad": _unicidad, "consistencia_grupo": _consistencia_grupo,
     "periodo": _periodo, "fecha_valida": _fecha_valida, "ambito": _ambito,
     "almacenado_como_texto": _almacenado_texto, "revision": _revision, "funcion": _funcion,
+    "cruce": _cruce,
 }
 
 

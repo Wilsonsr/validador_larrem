@@ -1,6 +1,6 @@
 # Decisiones pendientes – temática aire
 
-Configuración 2026.11.1 (2026-11-14). Archivo generado con `herramientas/exportar_decisiones.py`; la fuente es `configuracion/aire/decisiones_pendientes.yaml`.
+Configuración 2026.11.2 (2026-11-18). Archivo generado con `herramientas/exportar_decisiones.py`; la fuente es `configuracion/aire/decisiones_pendientes.yaml`.
 
 Cada decisión describe una diferencia entre documentos que el validador no resuelve por su cuenta. Mientras no haya respuesta, se aplica el tratamiento de «Qué hace hoy el validador».
 

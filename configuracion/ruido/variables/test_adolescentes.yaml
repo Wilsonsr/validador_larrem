@@ -1,0 +1,361 @@
+# Catálogo de variables Test de somnolencia – adolescentes. Generado a partir del encabezado de la base y del diccionario DE; revisado a mano.
+variables:
+- nombre: ID_SIVIGILA
+  etiqueta: código determinado por SDS
+  tipo: identificador
+  requerido: captura
+  fuente_diccionario: DE fila 3
+- nombre: No_Acta
+  etiqueta: Código determinado por SISS
+  tipo: identificador
+  requerido: captura
+  fuente_diccionario: DE fila 4
+- nombre: Subred
+  etiqueta: Nombre de la SISS
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 5
+- nombre: Fecha_Encuesta
+  etiqueta: Fecha de la intervención
+  tipo: fecha
+  requerido: captura
+  fuente_diccionario: DE fila 6
+- nombre: Encuestador
+  etiqueta: Persona que realiza la encuesta
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 7
+- nombre: Nombre_Estudiante
+  etiqueta: Nombre del adolescente encuestado
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 9
+- nombre: Tipo_Documento
+  etiqueta: Tipo de identificación
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 10
+- nombre: Identificación
+  etiqueta: Número de identificación
+  tipo: identificador
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 11
+- nombre: Sexo
+  etiqueta: sexo del encuestado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 12
+- nombre: Fecha_Nacimiento
+  etiqueta: Fecha de nacimiento del encuestado formato
+  tipo: fecha
+  requerido: captura
+  fuente_diccionario: DE fila 13
+- nombre: Edad
+  etiqueta: Edad del encuestado
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 14
+- nombre: Grupo_Etnico
+  etiqueta: Grupo étnico del encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 15
+- nombre: PE_Desmovilizado
+  etiqueta: Desmovilizado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 16
+- nombre: PE_Desplazado
+  etiqueta: Desplazado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 17
+- nombre: PE_Discapacitado
+  etiqueta: Discapacitado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 18
+- nombre: PE_Migrante
+  etiqueta: Migrante
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 19
+- nombre: PE_Ninguno
+  etiqueta: No es parte de una población especial
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 20
+- nombre: Pais_Procedencia
+  etiqueta: País donde nació encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 21
+- nombre: Zona_Urbana
+  etiqueta: zona de ubicación de la unidad habitacional
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 38
+- nombre: Dirección
+  etiqueta: Nomenclatura de la unidad habitacional
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 39
+- nombre: Localidad
+  etiqueta: Localidad de residencia del encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 40
+- nombre: N_UPZ
+  etiqueta: UPZ de residencia del encuestado
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 41
+- nombre: Nombre_UPZ
+  etiqueta: UPZ de residencia del encuestado
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 42
+- nombre: Barrio
+  etiqueta: Barrio de residencia de encuestado
+  tipo: texto_libre
+  requerido: 'no'
+  fuente_diccionario: DE fila 43
+- nombre: Otro_Barrio
+  tipo: texto_libre
+  requerido: 'no'
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: Estrato
+  etiqueta: Estrato de residencia de encuestado
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 44
+- nombre: Telefono
+  etiqueta: Número de registro telefónico
+  tipo: contacto
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 45
+- nombre: Celular
+  etiqueta: Número de celular
+  tipo: contacto
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 46
+- nombre: Afiliación_SGSS
+  etiqueta: Afiliación del encuestado al SGSS
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 23
+- nombre: EAPB
+  etiqueta: EAPB del encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 24
+- nombre: Otra_EAPB
+  tipo: texto_libre
+  requerido: 'no'
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: Horas_Dormir
+  etiqueta: Horas que duerme
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 183
+- nombre: Tarda_Dormir
+  etiqueta: Cuanto tiempo tarda en dormir
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 184
+- nombre: I1_Dormir_Clase_MAñana
+  etiqueta: Dormir en clase en la mañana
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 185
+- nombre: Componente_1
+  etiqueta: valor componente 1
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 186
+- nombre: I2_Cansado_Escuela
+  etiqueta: sentirse cansado en la escuela
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 187
+- nombre: Componente_2
+  etiqueta: valor componente 2
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 188
+- nombre: I3_Dormir_Ultima_Clase
+  etiqueta: Dormir en la última clase
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 189
+- nombre: Componente_3
+  etiqueta: valor componente 3
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 190
+- nombre: I4_Dormir_Carro_5_Min
+  etiqueta: Dormir carro a los 5 minutos
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 191
+- nombre: Componente_4
+  etiqueta: valor componente 4
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 192
+- nombre: I5_Muy_Despierdo_Dia
+  etiqueta: Sentirse despierto durante el día
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 193
+- nombre: Componente_5
+  etiqueta: valor componente 5
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 194
+- nombre: I6_Dormir_Clases_Tarde
+  etiqueta: Dormir en clase de la tarde
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 195
+- nombre: Componente_6
+  etiqueta: valor componente 6
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 196
+- nombre: I7_Despierto_Clases
+  etiqueta: Sentirse despierto en clases
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 197
+- nombre: Componente_7
+  etiqueta: valor componente 7
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 198
+- nombre: I8_Sueño_Termina_Clases
+  etiqueta: Sentir sueño termina clases
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 199
+- nombre: Componente_8
+  etiqueta: valor componente 8
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 200
+- nombre: I9_Dormir_Viaje_Autobus
+  etiqueta: Dormir viaje en autobús
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 201
+- nombre: Componente_9
+  etiqueta: valor componente 9
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 202
+- nombre: I10_Dormir_Escuela_Mañana
+  etiqueta: Dormir en escuela en la mañana
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 203
+- nombre: Componente_10
+  etiqueta: valor componente 10
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 204
+- nombre: I11_Muy_Despierto_Clases
+  etiqueta: Sentirse despierto en clase
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 205
+- nombre: Componente_11
+  etiqueta: valor componente 11
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 206
+- nombre: I12_Sueño_Despues_Clases
+  etiqueta: Sentir sueño después de clase
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 207
+- nombre: Componente_12
+  etiqueta: valor componente 12
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 208
+- nombre: I13_Muy_Despierto_Ultima_Clase
+  etiqueta: Sentirse muy despierto en la última clase
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 209
+- nombre: Componente_13
+  etiqueta: valor componente 13
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 210
+- nombre: I14_Muy_Dormido_Bus
+  etiqueta: Sentirse muy dormido bus
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 211
+- nombre: Componente_14
+  etiqueta: valor componente 14
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 212
+- nombre: I15_Dormir_Clase_Inconsciente
+  etiqueta: Dormir en clase
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 213
+- nombre: Componente_15
+  etiqueta: valor componente 15
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 214
+- nombre: I16_Dormir_Tarde_Trabajos
+  etiqueta: Dormir tarde
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 215
+- nombre: Componente_16
+  etiqueta: valor componente 16
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 216
+- nombre: Puntaje_Somnolencia
+  etiqueta: Puntaje somnolencia
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 217
+- nombre: Puntaje_Alerta
+  etiqueta: Puntaje Alerta
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 218
+- nombre: Puntaje_Total
+  etiqueta: Puntaje Total
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DE fila 219
+- nombre: Observaciones
+  etiqueta: Observaciones frente al cuestionario
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 221
+- nombre: Digitador
+  etiqueta: Nombre del digitador
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 182

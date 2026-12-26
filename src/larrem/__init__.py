@@ -4,4 +4,4 @@ La lógica de validación vive en estos módulos y es independiente de la interf
 La temática AIRE es el primer paquete de configuración (configuracion/aire).
 """
 
-VERSION_MOTOR = "1.1.0"
+VERSION_MOTOR = "1.2.0"

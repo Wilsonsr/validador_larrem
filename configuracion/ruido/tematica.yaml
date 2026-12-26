@@ -1,0 +1,100 @@
+# Temática RUIDO – LARREM. Configuración versionada del validador.
+# Cambie version_configuracion y fecha_configuracion cada vez que modifique reglas o variables.
+# Las siglas de subred siguen las bases (E = Centro Oriente, C = Sur Occidente); el diccionario dice lo contrario (DP-R02).
+codigo: ruido
+nombre: Vigilancia en salud ambiental – Temática RUIDO (LARREM)
+nombre_corto: Ruido
+version_configuracion: 2026.12.1
+fecha_configuracion: '2026-12-26'
+documentos:
+- codigo: GR
+  archivo: guia_bases_ruido.docx
+  descripcion: 'Guía de revisión y validación de las bases de ruido: tabla ''validación en base'' para las 4 bases'
+- codigo: IR
+  archivo: 15. Inst_Ruido.docx
+  descripcion: Instructivo de diligenciamiento de los formatos de ruido; anexos 4 a 6 (calificación Pittsburgh, Epworth, Cleveland) y 7 (codificación
+    de actas)
+- codigo: DA
+  archivo: DICCIONARIO_VARIABLES_ RUIDO_ADULTOS A I SEMESTRE 2026.xlsx
+  descripcion: Diccionario de variables, encuesta y test de adultos (2019 – I semestre 2026)
+- codigo: DE
+  archivo: DICCIONARIO_VARIABLES_RUIDO_ADOLESCENTE A I SEMESTRE 2026.xlsx
+  descripcion: Diccionario de variables, encuesta y test de adolescentes (2019 – I semestre 2026)
+- codigo: DR
+  archivo: Diagnóstico temática ruido – validador LARREM (26/12/2026)
+  descripcion: Diagnóstico de las bases y documentos de ruido; contiene las 26 preguntas para el equipo
+subredes:
+  Subred Norte: N
+  Subred Sur: S
+  Subred Centro Oriente: E
+  Subred Sur Occidente: C
+localidades:
+- Usaquén
+- Chapinero
+- Santa Fe
+- San Cristóbal
+- Usme
+- Tunjuelito
+- Bosa
+- Kennedy
+- Fontibón
+- Engativá
+- Suba
+- Barrios Unidos
+- Teusaquillo
+- Los Mártires
+- Antonio Nariño
+- Puente Aranda
+- La Candelaria
+- Rafael Uribe Uribe
+- Ciudad Bolívar
+- Sumapaz
+poblaciones:
+- codigo: enc_adultos
+  nombre: Encuesta de ruido – adultos
+  formato: VER-3 / Encuesta AR05 (percepción del ruido en unidades habitacionales)
+  archivo_variables: enc_adultos.yaml
+  firma:
+    columnas_distintivas:
+    - P2_1_Percibe_RuidoUH
+    - UH_Posee_Mecanismos
+    - P4_1_Servicio_Militar
+    - Personas_en_UH
+    prefijo_acta: AR05
+  variable_fecha: Fecha_Encuesta
+- codigo: test_adultos
+  nombre: Test de sueño – adultos
+  formato: VER-5 / Encuesta AR05 (calidad del sueño Pittsburgh y somnolencia Epworth)
+  archivo_variables: test_adultos.yaml
+  firma:
+    columnas_distintivas:
+    - P1_Hora_Acostar
+    - EPWORTH
+    - ICSP
+    - P12A_Sentado_Leyendo
+    prefijo_acta: AR05
+  variable_fecha: Fecha_Encuesta
+- codigo: enc_adolescentes
+  nombre: Encuesta de ruido – adolescentes
+  formato: VER-12 / Encuesta AR06 (antecedentes de salud de adolescentes)
+  archivo_variables: enc_adolescentes.yaml
+  firma:
+    columnas_distintivas:
+    - P1_1_Asiste_Colegio
+    - P1_2_Institución_Educativa
+    - Adolescente_A_Canalizar
+    - P2_1_Ruido_Colegio
+    prefijo_acta: AR06
+  variable_fecha: Fecha_Encuesta
+- codigo: test_adolescentes
+  nombre: Test de somnolencia – adolescentes
+  formato: VER-14 / Encuesta AR06 (cuestionario Cleveland de somnolencia)
+  archivo_variables: test_adolescentes.yaml
+  firma:
+    columnas_distintivas:
+    - I1_Dormir_Clase_MAñana
+    - Puntaje_Somnolencia
+    - Puntaje_Alerta
+    - Horas_Dormir
+    prefijo_acta: AR06
+  variable_fecha: Fecha_Encuesta

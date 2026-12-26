@@ -1,0 +1,905 @@
+# Reglas de el test de somnolencia de adolescentes. Fuentes: GR = guía de bases de ruido, IR = instructivo 15, DA/DE = diccionarios (fila),
+# DR = diagnóstico de ruido (preguntas P-01 a P-26). Generadas a partir de esas fuentes y revisadas a mano.
+poblaciones:
+- test_adolescentes
+reglas:
+- id: SE_ID_UNICO
+  descripcion: ID_SIVIGILA no se repite dentro del archivo
+  tipo: unicidad
+  variables:
+  - ID_SIVIGILA
+  severidad: bloqueante
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable ID_SIVIGILA
+  - doc: DE
+    ubicacion: fila 3
+  accion: Verificar en SIVIGILA cuál fila corresponde a la encuesta.
+- id: SE_ACTA_UNICA
+  descripcion: No_Acta no se repite dentro del archivo
+  tipo: unicidad
+  variables:
+  - No_Acta
+  severidad: bloqueante
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: cada consecutivo debe ser único
+  accion: Revisar la numeración asignada por la subred.
+- id: SE_ACTA_FORMATO
+  descripcion: 'No_Acta: AR06 + sigla de subred (N, S, E, C) + 6 dígitos, sin espacios'
+  tipo: patron
+  variables:
+  - No_Acta
+  parametros:
+    patron: AR06[NSEC]\d{6}
+    sobre_original: true
+    descripcion_esperado: AR06 + N/S/E/C + 6 dígitos, sin espacios
+    explicacion: el acta no tiene el formato de 11 caracteres o tiene espacios
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: '11 caracteres: sigla de la línea, código del formato, sigla de subred y 6 dígitos'
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable No_Acta
+  accion: Corregir el número de acta en el aplicativo.
+- id: SE_ACTA_SUBRED
+  descripcion: La sigla de subred del acta (posición 5) corresponde a la subred registrada
+  tipo: funcion
+  variables:
+  - No_Acta
+  - Subred
+  parametros:
+    nombre: acta_subred
+    args:
+      acta: No_Acta
+      subred: Subred
+    opciones:
+      posicion: 4
+      siglas:
+        Subred Norte: N
+        Subred Sur: S
+        Subred Centro Oriente: E
+        Subred Sur Occidente: C
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: sigla de la subred que interviene
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Subred
+  - doc: DR
+    ubicacion: Preguntas, P-02
+    nota: 'se usan las siglas de las bases: E = Centro Oriente, C = Sur Occidente'
+  accion: Verificar la subred que realizó la encuesta y la numeración del acta.
+- id: SE_FECHA_ENCUESTA_VALIDA
+  descripcion: La fecha de encuesta es una fecha interpretable
+  tipo: fecha_valida
+  variables:
+  - Fecha_Encuesta
+  parametros:
+    min: '2019-01-01'
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Fecha_Encuesta
+  - doc: DE
+    ubicacion: fila 6
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_FECHA_NACIMIENTO_VALIDA
+  descripcion: La fecha de nacimiento es una fecha interpretable
+  tipo: fecha_valida
+  variables:
+  - Fecha_Nacimiento
+  parametros:
+    min: '1900-01-01'
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Fecha_Nacimiento
+    nota: no deben existir espacios en blanco ni 999
+  - doc: DE
+    ubicacion: fila 13
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_FECHAS_ORDEN
+  descripcion: La fecha de nacimiento no es posterior a la fecha de encuesta
+  tipo: funcion
+  variables:
+  - Fecha_Nacimiento
+  - Fecha_Encuesta
+  parametros:
+    nombre: orden_fechas
+    args:
+      anterior: Fecha_Nacimiento
+      posterior: Fecha_Encuesta
+  severidad: error
+  fuentes:
+  - doc: DE
+    ubicacion: fila 14
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_PERIODO
+  descripcion: La fecha de encuesta está dentro del periodo esperado de la entrega
+  tipo: periodo
+  variables:
+  - Fecha_Encuesta
+  severidad: error
+  especiales: El periodo lo indica el usuario en cada ejecución.
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Fecha_Encuesta
+    nota: filtrar la fecha de encuesta con el mes que se valida
+  accion: Confirmar si el registro pertenece a otro corte o si la fecha está mal digitada.
+- id: SE_AMBITO_SUBRED
+  descripcion: La subred está dentro del ámbito indicado para la revisión
+  tipo: ambito
+  variables:
+  - Subred
+  parametros:
+    ambito: subred
+  severidad: alerta
+  especiales: Si el usuario no selecciona subredes, no aplica.
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Encuestador
+    nota: para la revisión a nivel local filtrar por subred
+  accion: Confirmar el alcance de la entrega; no eliminar registros por este motivo.
+- id: SE_SUBRED_DOMINIO
+  descripcion: Subred dentro del catálogo de subredes integradas
+  tipo: dominio
+  variables:
+  - Subred
+  parametros:
+    valores:
+    - Subred Norte
+    - Subred Sur
+    - Subred Centro Oriente
+    - Subred Sur Occidente
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Subred
+  - doc: DE
+    ubicacion: fila 5
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_EDAD_CALCULADA
+  descripcion: La edad coincide con los años cumplidos entre la fecha de nacimiento y la de encuesta
+  tipo: funcion
+  variables:
+  - Edad
+  parametros:
+    nombre: edad_calculada
+    args:
+      nacimiento: Fecha_Nacimiento
+      encuesta: Fecha_Encuesta
+      edad: Edad
+    opciones:
+      unidad: anios
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Edad
+    nota: si bien el SIVIGILA calcula la edad, se aconseja verificarla
+  - doc: DE
+    ubicacion: fila 14
+  accion: Verificar fechas y edad contra el soporte.
+- id: SE_EDAD_POBLACION
+  descripcion: 'Criterio de inclusión: 11 a 17 años a la fecha de encuesta'
+  tipo: funcion
+  variables:
+  - Fecha_Nacimiento
+  parametros:
+    nombre: edad_poblacion
+    args:
+      nacimiento: Fecha_Nacimiento
+      encuesta: Fecha_Encuesta
+      etiqueta: Edad (calculada)
+    opciones:
+      unidad: anios
+      min: 11
+      max: 17
+  severidad: bloqueante
+  fuentes:
+  - doc: IR
+    ubicacion: campo Edad
+    nota: criterio de inclusión de 11 a 17 años
+  - doc: DE
+    ubicacion: fila 14
+  accion: Verificar la fecha de nacimiento.
+- id: SE_SEXO_DOMINIO
+  descripcion: 'Sexo: Hombre, Mujer o Intersexual (o el código 1/2 del diccionario)'
+  tipo: dominio
+  variables:
+  - Sexo
+  parametros:
+    valores:
+    - Hombre
+    - Mujer
+    - Intersexual
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Sexo
+    nota: valor alfabético (hombre-mujer-intersexual); el diccionario lo describe como 1/2 (DP-R01)
+  - doc: DE
+    ubicacion: fila 12
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_TIPO_DOCUMENTO_DOMINIO
+  descripcion: Tipo de documento dentro de las opciones de la población
+  tipo: dominio
+  variables:
+  - Tipo_Documento
+  parametros:
+    valores:
+    - Tarjeta de Identidad
+    - Tarjeta de Extranjería
+    - Documento de Extranjería
+    - PPT
+    - Cédula de Extranjería
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Tipo_Documento
+    nota: lista según la base y el diccionario (DP-R03)
+  - doc: DE
+    ubicacion: fila 10
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_TIPO_DOCUMENTO_CE
+  descripcion: 'Adolescente con Cédula de Extranjería: verificar (no está en el diccionario de adolescentes)'
+  tipo: condicional
+  estado: provisional
+  variables:
+  - Tipo_Documento
+  aplica_si:
+    var: Tipo_Documento
+    en:
+    - Cédula de Extranjería
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Cédula de Extranjería
+    esperado: documento de la lista del diccionario de adolescentes
+    explicacion: la Cédula de Extranjería no está en el diccionario de adolescentes (DP-R03)
+  severidad: alerta
+  fuentes:
+  - doc: DE
+    ubicacion: fila 10
+  - doc: DR
+    ubicacion: Preguntas, P-03
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_DOC_EXTRANJERO_PAIS
+  descripcion: 'Documento de extranjería: el país de procedencia no es Colombia'
+  tipo: condicional
+  variables:
+  - Pais_Procedencia
+  aplica_si:
+    var: Tipo_Documento
+    en:
+    - Cédula de Extranjería
+    - Documento de Extranjería
+    - Tarjeta de Extranjería
+    - PPT
+    - PEP
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Colombia
+    esperado: país distinto de Colombia
+    explicacion: documento de extranjería con país de procedencia Colombia
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Tipo_Documento
+    nota: los registros diferentes a CC (DE y CE) corresponden a país diferente a Colombia
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_GRUPO_ETNICO_DOMINIO
+  descripcion: Grupo étnico dentro de las opciones
+  tipo: dominio
+  variables:
+  - Grupo_Etnico
+  parametros:
+    valores:
+    - Indígena
+    - ROM
+    - Palenquero
+    - Afrodescendiente
+    - Raizal
+    - Ninguno
+    - Ninguna
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Grupo_Etnico
+  - doc: DE
+    ubicacion: fila 15
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_PE_DOMINIO
+  descripcion: 'Población especial: 1 (Sí) o 2 (No)'
+  tipo: dominio
+  variables:
+  - PE_Desmovilizado
+  - PE_Desplazado
+  - PE_Discapacitado
+  - PE_Migrante
+  - PE_Ninguno
+  parametros:
+    valores:
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable PE_Desmovilizado
+  - doc: DE
+    ubicacion: fila 16
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_PE_NINGUNO
+  descripcion: PE_Ninguno = 1 solo si ninguna población especial está marcada
+  tipo: exclusion_ninguno
+  variables:
+  - PE_Ninguno
+  parametros:
+    opciones:
+    - PE_Desmovilizado
+    - PE_Desplazado
+    - PE_Discapacitado
+    - PE_Migrante
+    ninguno: PE_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable PE_Desmovilizado
+  - doc: DE
+    ubicacion: fila 20
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_PE_REGIMEN
+  descripcion: 'Población especial registrada: régimen subsidiado'
+  tipo: condicional
+  estado: provisional
+  variables:
+  - Afiliación_SGSS
+  aplica_si:
+    alguna:
+    - var: PE_Desmovilizado
+      en:
+      - 1
+    - var: PE_Desplazado
+      en:
+      - 1
+    - var: PE_Discapacitado
+      en:
+      - 1
+    - var: PE_Migrante
+      en:
+      - 1
+  parametros:
+    entonces:
+      var: Afiliación_SGSS
+      en:
+      - Subsidiado (EPSS)
+      - Subsidiado
+    explicacion: población especial sin régimen subsidiado; verificar observaciones
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable PE_Desmovilizado
+    nota: cualquiera de las poblaciones especiales debe pertenecer a régimen subsidiado
+  - doc: DR
+    ubicacion: Preguntas, P-17
+  accion: Revisar observaciones; confirmar la población especial o el régimen.
+- id: SE_MIGRANTE_PAIS
+  descripcion: 'Migrante: el país de procedencia no es Colombia'
+  tipo: condicional
+  variables:
+  - Pais_Procedencia
+  aplica_si:
+    var: PE_Migrante
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Colombia
+    esperado: país distinto de Colombia
+    explicacion: migrante con país de procedencia Colombia
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable País_Procedencia
+    nota: debe ser concordante con PE_Migrante
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_ZONA_DOMINIO
+  descripcion: 'Zona: 1 (urbana) o 2 (rural)'
+  tipo: dominio
+  variables:
+  - Zona_Urbana
+  parametros:
+    valores:
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Zona_Urbana
+  - doc: DE
+    ubicacion: fila 38
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_ESTRATO_DOMINIO
+  descripcion: Estrato de 1 a 6
+  tipo: dominio
+  variables:
+  - Estrato
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Estrato
+  - doc: DE
+    ubicacion: fila 44
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_BARRIO_REQUERIDO
+  descripcion: Barrio diligenciado; puede ir vacío si Otro_Barrio tiene dato
+  tipo: requerido
+  variables:
+  - Barrio
+  parametros:
+    alternativa:
+      Barrio: Otro_Barrio
+  severidad: error
+  especiales: Si la base no trae Otro_Barrio, el barrio vacío se marca como error.
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Barrio
+    nota: puede presentar espacio en blanco si otro_barrio cuenta con valor alfabético
+  accion: Completar el barrio o el otro barrio desde el formato físico.
+- id: SE_AFILIACION_DOMINIO
+  descripcion: Afiliación al SGSS dentro de las opciones
+  tipo: dominio
+  variables:
+  - Afiliación_SGSS
+  parametros:
+    valores:
+    - Contributivo (EPS)
+    - Subsidiado (EPSS)
+    - Régimen excepcional
+    - Ninguno
+    - Ninguna
+    - Contributivo
+    - Subsidiado
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Afiliación_SGSS
+  - doc: DE
+    ubicacion: fila 23
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_AFILIACION_NINGUNO_REVISION
+  descripcion: 'Sin afiliación: debe constar en observaciones la orientación o canalización'
+  tipo: revision
+  estado: revision_humana
+  variables:
+  - Afiliación_SGSS
+  - Observaciones
+  aplica_si:
+    var: Afiliación_SGSS
+    en:
+    - Ninguno
+    - Ninguna
+  parametros:
+    solicitud: Verificar que observaciones registre la información de afiliación o la canalización.
+  severidad: revision
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Afiliación_SGSS
+    nota: si la respuesta es NINGUNO debe quedar registrado en observaciones
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_EAPB_OTRA
+  descripcion: 'EAPB = Otro: Otra_EAPB diligenciada'
+  tipo: condicional
+  variables:
+  - Otra_EAPB
+  aplica_si:
+    var: EAPB
+    en:
+    - Otro
+    - Otra
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+    explicacion: EAPB 'Otro' sin nombre en Otra_EAPB
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable EAPB
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Otra_EAPB
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_TELEFONO_FORMATO
+  descripcion: Teléfono fijo de Bogotá (601 + 7 dígitos) o 8888 (no tiene)
+  tipo: patron
+  variables:
+  - Telefono
+  parametros:
+    patron: 601\d{7}
+    permitidos:
+    - 8888
+    descripcion_esperado: 601 + 7 dígitos, o 8888
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Teléfono
+    nota: verifique que el indicativo corresponda a Bogotá; 8888 cuando no tiene
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_CELULAR_FORMATO
+  descripcion: Celular de 10 dígitos o 8888 (no tiene)
+  tipo: patron
+  variables:
+  - Celular
+  parametros:
+    patron: 3\d{9}
+    permitidos:
+    - 8888
+    descripcion_esperado: 10 dígitos que empiezan por 3, o 8888
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Celular
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_CONTACTO_MINIMO
+  descripcion: Al menos un número de contacto (teléfono o celular distinto de 8888)
+  tipo: condicional
+  variables:
+  - Celular
+  aplica_si:
+    var: Telefono
+    en:
+    - 8888
+    - 7777
+    - 9999
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - 8888
+        - 7777
+        - 9999
+    explicacion: sin ningún número de contacto
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Teléfono
+    nota: entre teléfono fijo o celular debe tener como mínimo un número de contacto
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_OBSERVACIONES_REQUERIDO
+  descripcion: El campo de observaciones no está vacío
+  tipo: requerido
+  variables:
+  - Observaciones
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Observaciones
+    nota: todas las encuestas deben tener registradas las recomendaciones
+  accion: Completar desde el formato físico.
+- id: SE_DIRECCION_REPETIDA
+  descripcion: Una dirección no se repite en el archivo, salvo estratos 5 y 6 e inquilinatos (máximo dos)
+  tipo: unicidad
+  variables:
+  - Dirección
+  parametros:
+    maximo_por_grupo: 1
+    excepcion_maximo:
+      si:
+        alguna:
+        - var: Estrato
+          en:
+          - 5
+          - 6
+      maximo: 2
+    explicacion: dirección repetida
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Dirección
+    nota: verificar que no esté duplicada; estratos 5 y 6 pueden tener más de una encuesta
+  accion: 'Candidato a revisión: verificar unidad habitacional y complemento antes de decidir duplicidad.'
+- id: SE_HORAS_DORMIR_DOMINIO
+  descripcion: Horas de sueño dentro de las categorías de la guía (o del diccionario)
+  tipo: dominio
+  variables:
+  - Horas_Dormir
+  parametros:
+    valores:
+    - <5 horas
+    - < 5 horas
+    - <5horas
+    - 5-6:59 horas
+    - 7-7:59 horas
+    - 8-8:59 horas
+    - 9-11 horas
+    - 5-7 horas
+    - 7-8 horas
+    - 8-9 horas
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Horas_Dormir
+    nota: DP-R07
+  - doc: DE
+    ubicacion: fila 183
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_TARDA_DORMIR_DOMINIO
+  descripcion: Tiempo para dormirse dentro de las categorías
+  tipo: dominio
+  variables:
+  - Tarda_Dormir
+  parametros:
+    valores:
+    - < 15 min
+    - 16-30 min
+    - 31-45 min
+    - 46-60 min
+    - '> 60 min'
+    - <15 min
+    - '>60 min'
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Tarda_Dormir
+  - doc: DE
+    ubicacion: fila 184
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_ITEMS_DOMINIO
+  descripcion: 'Respuestas del cuestionario Cleveland: Nunca, Rara vez, Algunas veces, A menudo o Casi todos los días'
+  tipo: dominio
+  variables:
+  - I1_Dormir_Clase_MAñana
+  - I2_Cansado_Escuela
+  - I3_Dormir_Ultima_Clase
+  - I4_Dormir_Carro_5_Min
+  - I5_Muy_Despierdo_Dia
+  - I6_Dormir_Clases_Tarde
+  - I7_Despierto_Clases
+  - I8_Sueño_Termina_Clases
+  - I9_Dormir_Viaje_Autobus
+  - I10_Dormir_Escuela_Mañana
+  - I11_Muy_Despierto_Clases
+  - I12_Sueño_Despues_Clases
+  - I13_Muy_Despierto_Ultima_Clase
+  - I14_Muy_Dormido_Bus
+  - I15_Dormir_Clase_Inconsciente
+  - I16_Dormir_Tarde_Trabajos
+  parametros:
+    valores:
+    - Nunca
+    - Rara vez
+    - Algunas veces
+    - A menudo
+    - Casi todos los días
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable I1_Dormir_Clase_MAñana
+  - doc: DE
+    ubicacion: fila 185
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_COMPONENTES_RANGO
+  descripcion: 'Componentes del cuestionario Cleveland: entero de 1 a 5'
+  tipo: rango
+  etapa: recodificacion
+  variables: &id001
+  - Componente_1
+  - Componente_2
+  - Componente_3
+  - Componente_4
+  - Componente_5
+  - Componente_6
+  - Componente_7
+  - Componente_8
+  - Componente_9
+  - Componente_10
+  - Componente_11
+  - Componente_12
+  - Componente_13
+  - Componente_14
+  - Componente_15
+  - Componente_16
+  aplica_si:
+    var: Puntaje_Total
+    vacio: false
+  parametros:
+    min: 1
+    max: 5
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: DE
+    ubicacion: fila 186
+    nota: 1 a 5
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_COMPONENTE_RESPUESTA
+  descripcion: Cada componente corresponde a la respuesta según la tabla del anexo 6 (preguntas 2, 5, 7, 11 y 13 invertidas)
+  tipo: funcion
+  etapa: recodificacion
+  estado: provisional
+  variables: *id001
+  aplica_si:
+    var: Puntaje_Total
+    vacio: false
+  parametros:
+    nombre: puntaje_por_respuesta
+    args:
+      pares:
+      - - I1_Dormir_Clase_MAñana
+        - Componente_1
+      - - I2_Cansado_Escuela
+        - Componente_2
+      - - I3_Dormir_Ultima_Clase
+        - Componente_3
+      - - I4_Dormir_Carro_5_Min
+        - Componente_4
+      - - I5_Muy_Despierdo_Dia
+        - Componente_5
+      - - I6_Dormir_Clases_Tarde
+        - Componente_6
+      - - I7_Despierto_Clases
+        - Componente_7
+      - - I8_Sueño_Termina_Clases
+        - Componente_8
+      - - I9_Dormir_Viaje_Autobus
+        - Componente_9
+      - - I10_Dormir_Escuela_Mañana
+        - Componente_10
+      - - I11_Muy_Despierto_Clases
+        - Componente_11
+      - - I12_Sueño_Despues_Clases
+        - Componente_12
+      - - I13_Muy_Despierto_Ultima_Clase
+        - Componente_13
+      - - I14_Muy_Dormido_Bus
+        - Componente_14
+      - - I15_Dormir_Clase_Inconsciente
+        - Componente_15
+      - - I16_Dormir_Tarde_Trabajos
+        - Componente_16
+    opciones:
+      mapa:
+        Nunca: 1
+        Rara vez: 2
+        Algunas veces: 3
+        A menudo: 4
+        Casi todos: 5
+      invertidos:
+      - 2
+      - 5
+      - 7
+      - 11
+      - 13
+  severidad: alerta
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 6
+    nota: tabla de puntaje por pregunta
+  - doc: DR
+    ubicacion: Preguntas, P-25
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_PUNTAJE_SOMNOLENCIA
+  descripcion: Puntaje_Somnolencia = suma de las afirmaciones 1, 3, 4, 6, 8, 9, 10, 12, 14, 15 y 16
+  tipo: funcion
+  etapa: recodificacion
+  variables:
+  - Puntaje_Somnolencia
+  parametros:
+    nombre: suma_puntajes
+    args:
+      destino: Puntaje_Somnolencia
+      items:
+      - Componente_1
+      - Componente_3
+      - Componente_4
+      - Componente_6
+      - Componente_8
+      - Componente_9
+      - Componente_10
+      - Componente_12
+      - Componente_14
+      - Componente_15
+      - Componente_16
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 6
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_PUNTAJE_ALERTA
+  descripcion: Puntaje_Alerta = suma de las afirmaciones 2, 5, 7, 11 y 13
+  tipo: funcion
+  etapa: recodificacion
+  variables:
+  - Puntaje_Alerta
+  parametros:
+    nombre: suma_puntajes
+    args:
+      destino: Puntaje_Alerta
+      items:
+      - Componente_2
+      - Componente_5
+      - Componente_7
+      - Componente_11
+      - Componente_13
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 6
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_PUNTAJE_TOTAL
+  descripcion: Puntaje_Total = Puntaje_Somnolencia + Puntaje_Alerta
+  tipo: funcion
+  etapa: recodificacion
+  variables:
+  - Puntaje_Total
+  parametros:
+    nombre: suma_puntajes
+    args:
+      destino: Puntaje_Total
+      items:
+      - Puntaje_Somnolencia
+      - Puntaje_Alerta
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base somnolencia adolescentes, variable Puntaje_Total
+    nota: corresponde a la sumatoria del puntaje de somnolencia y el de alerta
+  - doc: IR
+    ubicacion: Anexo 6
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_PUNTAJE_TOTAL_40
+  descripcion: 'Puntaje total mayor de 40: indicio de patología en la vigilia, revisar canalización'
+  tipo: revision
+  etapa: recodificacion
+  estado: revision_humana
+  variables:
+  - Puntaje_Total
+  aplica_si:
+    var: Puntaje_Total
+    cmp: '>'
+    valor: 40
+  parametros:
+    solicitud: Revisar el caso con el profesional de psicología y la canalización.
+  severidad: revision
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 6
+    nota: puntajes mayores a 40 indican alguna patología en la calidad de la vigilia
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SE_TEST_CALIFICADO
+  descripcion: El test está calificado (Puntaje_Total diligenciado)
+  tipo: requerido
+  etapa: recodificacion
+  estado: provisional
+  variables:
+  - Puntaje_Total
+  severidad: alerta
+  fuentes:
+  - doc: IR
+    ubicacion: anexos 4 a 6
+    nota: la calificación la hace el profesional de psicología
+  - doc: DR
+    ubicacion: Preguntas, P-24
+    nota: mientras tanto, sin puntaje es alerta y las sumas quedan no evaluables
+  accion: Solicitar la calificación del test al profesional de psicología.

@@ -36,7 +36,9 @@ NOMBRE_ESTADO = {
     "pendiente_contradiccion": "Pendiente: contradicción", "pendiente_incompleta": "Pendiente: definición incompleta",
     "requiere_insumo": "Pendiente: requiere insumo",
 }
-NOMBRE_POBLACION = {"menores5": "Menores de 5", "5a14": "5 a 14 años", "mayores60": "60 años y más"}
+NOMBRE_POBLACION = {"menores5": "Menores de 5", "5a14": "5 a 14 años", "mayores60": "60 años y más",
+                    "enc_adultos": "Encuesta adultos", "test_adultos": "Test sueño adultos",
+                    "enc_adolescentes": "Encuesta adolescentes", "test_adolescentes": "Test adolescentes"}
 
 
 def _variables_personales(res: ResultadoEjecucion) -> dict[str, set[str]]:

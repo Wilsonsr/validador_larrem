@@ -1,6 +1,29 @@
 # Registro de cambios
 
-Cada versión se identifica con `año.mes.número` (el valor de `version_configuracion` en `configuracion/aire/tematica.yaml`). El detalle de cada solicitud está en `docs/registro_solicitudes.csv`.
+Cada versión se identifica con `año.mes.número`. Es el valor de `version_configuracion` en el `tematica.yaml` de la temática que cambió: cada temática lleva su propia versión y la publicación toma la más reciente. El detalle de cada solicitud está en `docs/registro_solicitudes.csv`.
+
+## 2026.12.1 – 26 de diciembre de 2026
+
+Nueva temática **ruido** (primera entrega, SOL-027). Las reglas de aire no cambian (aire sigue en 2026.11.2).
+
+**Temática ruido**
+- Cuatro poblaciones: encuesta de ruido de adultos (AR05), test de sueño de adultos (Pittsburgh y Epworth, AR05), encuesta de adolescentes (AR06) y test de somnolencia de adolescentes (Cleveland, AR06). La encuesta y el test comparten el prefijo del acta; el validador los distingue por sus columnas.
+- Reglas de captura: identificación y acta (formato de 11 caracteres sin espacios, sigla de subred), fechas, edad y criterio de inclusión (18 a 64 y 11 a 17 años), dominios, saltos a 999, opciones «Ninguno», síndrome de afectación por ruido (3 o más síntomas), canalización, dirección y complemento por tipo de vivienda, colegio con la misma dirección, tiempos que no superan la edad, horas de sueño y horas en cama.
+- Reglas de puntajes (etapa recodificación): suma de Epworth, suma de componentes e ICSP de Pittsburgh, componentes de Cleveland según la tabla del anexo 6 (provisional), puntajes de somnolencia, alerta y total. Epworth de 16 o más y Cleveland mayor de 40 quedan como revisión humana. Un test sin calificar es alerta y sus sumas quedan como no evaluables.
+- Cruce encuesta–test por número de documento (`configuracion/ruido/reglas/50_cruces.yaml`): test faltante, encuesta faltante, acta distinta, fecha, sexo y fecha de nacimiento distintos y horas de sueño frente a permanencia.
+- 26 decisiones pendientes (DP-R01 a DP-R26), las mismas preguntas del diagnóstico para el equipo: `docs/decisiones_pendientes_ruido.md`. Mientras no se respondan, se aplica el tratamiento provisional del diagnóstico.
+- Cuatro bases de demostración sintéticas de ruido, con la encuesta y el test de cada persona emparejados y errores de cruce sembrados.
+- No se infiere el sexo a partir del nombre, aunque la guía lo sugiere.
+
+**Motor 1.2.0**
+- Nuevo tipo de regla `cruce` (pareja entre dos bases cargadas). El hallazgo no muestra el número de documento.
+- Nuevas funciones: `suma_puntajes`, `puntaje_por_respuesta`, `conteo_minimo`, `horas_en_cama`.
+- `patron` con `sobre_original` (detecta espacios al inicio o al final) y `exclusion_ninguno` con `solo_contradiccion`.
+- `cargar_configuracion(tematica=…)` y `tematicas_disponibles()`.
+
+**Interfaz y herramientas**
+- Selector de temática en la barra lateral; títulos, icono y ayuda según la temática. El historial muestra solo las ejecuciones de la temática elegida.
+- `validar_cli.py --tematica ruido`; `exportar_decisiones.py ruido`; `generar_demo_sintetica.py --tematica ruido`.
 
 ## 2026.11.2 – 18 de noviembre de 2026
 
@@ -14,6 +37,9 @@ Primera versión publicada en GitHub. No cambia ninguna regla ni resultado.
 - `iniciar_validador.bat` detecta cuando cambia `requirements.txt` y reinstala solo (ya no hay que borrar `instalado.txt`).
 - Nuevo `docs/actualizaciones.md`: cómo pedir, hacer, publicar y recibir actualizaciones, cómo actualizar librerías, cómo agregar temáticas y continuidad.
 - Motor 1.1.0 (recoge los cambios de 2026.11.1: requerido con alternativa, colegios por mayoría, variables opcionales).
+
+**Empaquetado (26/11/2026)**
+- `iniciar_validador.bat` simplificado (sin cambio de página de códigos ni actualización de pip) para reducir alertas falsas de antivirus. Sin cambios en reglas ni resultados.
 
 **Repositorio público**
 - Bases de demostración nuevas, **sintéticas** (150, 100 y 150 registros): ningún registro corresponde a una persona y tienen errores sembrados de todas las severidades. Reemplazan a las anonimizadas, que derivaban de bases reales y ya no se distribuyen. Generador: `herramientas/generar_demo_sintetica.py`.

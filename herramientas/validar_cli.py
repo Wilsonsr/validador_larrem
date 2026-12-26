@@ -24,6 +24,7 @@ from larrem.reportes import generar_reporte  # noqa: E402
 def main() -> int:
     ap = argparse.ArgumentParser(description="Validador de bases LARREM")
     ap.add_argument("archivos", nargs="+", type=Path)
+    ap.add_argument("--tematica", default="aire", help="temática de las bases (carpeta de configuracion/): aire, ruido…")
     ap.add_argument("--inicio", type=date.fromisoformat, required=True, help="inicio del periodo esperado (AAAA-MM-DD)")
     ap.add_argument("--fin", type=date.fromisoformat, required=True, help="fin del periodo esperado (AAAA-MM-DD)")
     ap.add_argument("--etapa", choices=["captura", "recodificacion", "enriquecimiento"], default="recodificacion")
@@ -37,7 +38,7 @@ def main() -> int:
     ap.add_argument("--salida", type=Path, help="carpeta del historial (por defecto resultados/ejecuciones)")
     a = ap.parse_args()
 
-    tem = cargar_configuracion()
+    tem = cargar_configuracion(tematica=a.tematica)
     forzadas = dict(x.split("=", 1) for x in a.poblacion)
     preparados = []
     for ruta in a.archivos:

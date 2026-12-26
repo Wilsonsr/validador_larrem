@@ -1,0 +1,3373 @@
+# Reglas de la encuesta de ruido de adultos. Fuentes: GR = guía de bases de ruido, IR = instructivo 15, DA/DE = diccionarios (fila),
+# DR = diagnóstico de ruido (preguntas P-01 a P-26). Generadas a partir de esas fuentes y revisadas a mano.
+poblaciones:
+- enc_adultos
+reglas:
+- id: RA_ID_UNICO
+  descripcion: ID_SIVIGILA no se repite dentro del archivo
+  tipo: unicidad
+  variables:
+  - ID_SIVIGILA
+  severidad: bloqueante
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable ID_SIVIGILA
+  - doc: DA
+    ubicacion: fila 3
+  accion: Verificar en SIVIGILA cuál fila corresponde a la encuesta.
+- id: RA_ACTA_UNICA
+  descripcion: No_Acta no se repite dentro del archivo
+  tipo: unicidad
+  variables:
+  - No_Acta
+  severidad: bloqueante
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: cada consecutivo debe ser único
+  accion: Revisar la numeración asignada por la subred.
+- id: RA_ACTA_FORMATO
+  descripcion: 'No_Acta: AR05 + sigla de subred (N, S, E, C) + 6 dígitos, sin espacios'
+  tipo: patron
+  variables:
+  - No_Acta
+  parametros:
+    patron: AR05[NSEC]\d{6}
+    sobre_original: true
+    descripcion_esperado: AR05 + N/S/E/C + 6 dígitos, sin espacios
+    explicacion: el acta no tiene el formato de 11 caracteres o tiene espacios
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: '11 caracteres: sigla de la línea, código del formato, sigla de subred y 6 dígitos'
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable No_Acta
+  accion: Corregir el número de acta en el aplicativo.
+- id: RA_ACTA_SUBRED
+  descripcion: La sigla de subred del acta (posición 5) corresponde a la subred registrada
+  tipo: funcion
+  variables:
+  - No_Acta
+  - Subred
+  parametros:
+    nombre: acta_subred
+    args:
+      acta: No_Acta
+      subred: Subred
+    opciones:
+      posicion: 4
+      siglas:
+        Subred Norte: N
+        Subred Sur: S
+        Subred Centro Oriente: E
+        Subred Sur Occidente: C
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: sigla de la subred que interviene
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Subred
+  - doc: DR
+    ubicacion: Preguntas, P-02
+    nota: 'se usan las siglas de las bases: E = Centro Oriente, C = Sur Occidente'
+  accion: Verificar la subred que realizó la encuesta y la numeración del acta.
+- id: RA_FECHA_ENCUESTA_VALIDA
+  descripcion: La fecha de encuesta es una fecha interpretable
+  tipo: fecha_valida
+  variables:
+  - Fecha_Encuesta
+  parametros:
+    min: '2019-01-01'
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Fecha_Encuesta
+  - doc: DA
+    ubicacion: fila 6
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_FECHA_NACIMIENTO_VALIDA
+  descripcion: La fecha de nacimiento es una fecha interpretable
+  tipo: fecha_valida
+  variables:
+  - Fecha_Nacimiento
+  parametros:
+    min: '1900-01-01'
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Fecha_Nacimiento
+    nota: no deben existir espacios en blanco ni 999
+  - doc: DA
+    ubicacion: fila 14
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_FECHAS_ORDEN
+  descripcion: La fecha de nacimiento no es posterior a la fecha de encuesta
+  tipo: funcion
+  variables:
+  - Fecha_Nacimiento
+  - Fecha_Encuesta
+  parametros:
+    nombre: orden_fechas
+    args:
+      anterior: Fecha_Nacimiento
+      posterior: Fecha_Encuesta
+  severidad: error
+  fuentes:
+  - doc: DA
+    ubicacion: fila 15
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_PERIODO
+  descripcion: La fecha de encuesta está dentro del periodo esperado de la entrega
+  tipo: periodo
+  variables:
+  - Fecha_Encuesta
+  severidad: error
+  especiales: El periodo lo indica el usuario en cada ejecución.
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Fecha_Encuesta
+    nota: filtrar la fecha de encuesta con el mes que se valida
+  accion: Confirmar si el registro pertenece a otro corte o si la fecha está mal digitada.
+- id: RA_AMBITO_SUBRED
+  descripcion: La subred está dentro del ámbito indicado para la revisión
+  tipo: ambito
+  variables:
+  - Subred
+  parametros:
+    ambito: subred
+  severidad: alerta
+  especiales: Si el usuario no selecciona subredes, no aplica.
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Encuestador
+    nota: para la revisión a nivel local filtrar por subred
+  accion: Confirmar el alcance de la entrega; no eliminar registros por este motivo.
+- id: RA_SUBRED_DOMINIO
+  descripcion: Subred dentro del catálogo de subredes integradas
+  tipo: dominio
+  variables:
+  - Subred
+  parametros:
+    valores:
+    - Subred Norte
+    - Subred Sur
+    - Subred Centro Oriente
+    - Subred Sur Occidente
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Subred
+  - doc: DA
+    ubicacion: fila 5
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_EDAD_CALCULADA
+  descripcion: La edad coincide con los años cumplidos entre la fecha de nacimiento y la de encuesta
+  tipo: funcion
+  variables:
+  - Edad
+  parametros:
+    nombre: edad_calculada
+    args:
+      nacimiento: Fecha_Nacimiento
+      encuesta: Fecha_Encuesta
+      edad: Edad
+    opciones:
+      unidad: anios
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Edad
+    nota: si bien el SIVIGILA calcula la edad, se aconseja verificarla
+  - doc: DA
+    ubicacion: fila 15
+  accion: Verificar fechas y edad contra el soporte.
+- id: RA_EDAD_POBLACION
+  descripcion: 'Criterio de inclusión: 18 a 64 años a la fecha de encuesta'
+  tipo: funcion
+  variables:
+  - Fecha_Nacimiento
+  parametros:
+    nombre: edad_poblacion
+    args:
+      nacimiento: Fecha_Nacimiento
+      encuesta: Fecha_Encuesta
+      etiqueta: Edad (calculada)
+    opciones:
+      unidad: anios
+      min: 18
+      max: 64
+  severidad: bloqueante
+  fuentes:
+  - doc: IR
+    ubicacion: campo Edad
+    nota: criterio de inclusión de 18 a 64 años
+  - doc: DA
+    ubicacion: fila 15
+  accion: Verificar la fecha de nacimiento.
+- id: RA_SEXO_DOMINIO
+  descripcion: 'Sexo: Hombre, Mujer o Intersexual (o el código 1/2 del diccionario)'
+  tipo: dominio
+  variables:
+  - Sexo
+  parametros:
+    valores:
+    - Hombre
+    - Mujer
+    - Intersexual
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Sexo
+    nota: valor alfabético (hombre-mujer-intersexual); el diccionario lo describe como 1/2 (DP-R01)
+  - doc: DA
+    ubicacion: fila 13
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_TIPO_DOCUMENTO_DOMINIO
+  descripcion: Tipo de documento dentro de las opciones de la población
+  tipo: dominio
+  variables:
+  - Tipo_Documento
+  parametros:
+    valores:
+    - Cédula de Ciudadanía
+    - Cédula de Extranjería
+    - Documento de Extranjería
+    - PPT
+    - PEP
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Tipo_Documento
+    nota: lista según la base y el diccionario (DP-R03)
+  - doc: DA
+    ubicacion: fila 10
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_DOC_EXTRANJERO_PAIS
+  descripcion: 'Documento de extranjería: el país de procedencia no es Colombia'
+  tipo: condicional
+  variables:
+  - Pais_Procedencia
+  aplica_si:
+    var: Tipo_Documento
+    en:
+    - Cédula de Extranjería
+    - Documento de Extranjería
+    - Tarjeta de Extranjería
+    - PPT
+    - PEP
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Colombia
+    esperado: país distinto de Colombia
+    explicacion: documento de extranjería con país de procedencia Colombia
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Tipo_Documento
+    nota: los registros diferentes a CC (DE y CE) corresponden a país diferente a Colombia
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_CC_DIGITOS
+  descripcion: 'Cédula de ciudadanía: solo dígitos, máximo 10'
+  tipo: condicional
+  variables:
+  - Identificación
+  aplica_si:
+    var: Tipo_Documento
+    en:
+    - Cédula de Ciudadanía
+  parametros:
+    entonces_cada:
+      patron: \d{1,10}
+    esperado: hasta 10 dígitos, sin otros caracteres
+    explicacion: la cédula tiene caracteres adicionales o más de 10 dígitos
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Identificación
+    nota: las cédulas de ciudadanía tienen un máximo de 10 dígitos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_GRUPO_ETNICO_DOMINIO
+  descripcion: Grupo étnico dentro de las opciones
+  tipo: dominio
+  variables:
+  - Grupo_Etnico
+  parametros:
+    valores:
+    - Indígena
+    - ROM
+    - Palenquero
+    - Afrodescendiente
+    - Raizal
+    - Ninguno
+    - Ninguna
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Grupo_Etnico
+  - doc: DA
+    ubicacion: fila 16
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_PE_DOMINIO
+  descripcion: 'Población especial: 1 (Sí) o 2 (No)'
+  tipo: dominio
+  variables:
+  - PE_Desmovilizado
+  - PE_Desplazado
+  - PE_Discapacitado
+  - PE_Migrante
+  - PE_Ninguno
+  parametros:
+    valores: &id001
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable PE_Desmovilizado
+  - doc: DA
+    ubicacion: fila 17
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_PE_NINGUNO
+  descripcion: PE_Ninguno = 1 solo si ninguna población especial está marcada
+  tipo: exclusion_ninguno
+  variables:
+  - PE_Ninguno
+  parametros:
+    opciones:
+    - PE_Desmovilizado
+    - PE_Desplazado
+    - PE_Discapacitado
+    - PE_Migrante
+    ninguno: PE_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable PE_Desmovilizado
+  - doc: DA
+    ubicacion: fila 21
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_PE_REGIMEN
+  descripcion: 'Población especial registrada: régimen subsidiado'
+  tipo: condicional
+  estado: provisional
+  variables:
+  - Afiliación_SGSS
+  aplica_si:
+    alguna:
+    - var: PE_Desmovilizado
+      en:
+      - 1
+    - var: PE_Desplazado
+      en:
+      - 1
+    - var: PE_Discapacitado
+      en:
+      - 1
+    - var: PE_Migrante
+      en:
+      - 1
+  parametros:
+    entonces:
+      var: Afiliación_SGSS
+      en:
+      - Subsidiado (EPSS)
+      - Subsidiado
+    explicacion: población especial sin régimen subsidiado; verificar observaciones
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable PE_Desmovilizado
+    nota: cualquiera de las poblaciones especiales debe pertenecer a régimen subsidiado
+  - doc: DR
+    ubicacion: Preguntas, P-17
+  accion: Revisar observaciones; confirmar la población especial o el régimen.
+- id: RA_MIGRANTE_PAIS
+  descripcion: 'Migrante: el país de procedencia no es Colombia'
+  tipo: condicional
+  variables:
+  - Pais_Procedencia
+  aplica_si:
+    var: PE_Migrante
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Colombia
+    esperado: país distinto de Colombia
+    explicacion: migrante con país de procedencia Colombia
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable País_Procedencia
+    nota: debe ser concordante con PE_Migrante
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_ZONA_DOMINIO
+  descripcion: 'Zona: 1 (urbana) o 2 (rural)'
+  tipo: dominio
+  variables:
+  - Zona_Urbana
+  parametros:
+    valores:
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Zona_Urbana
+  - doc: DA
+    ubicacion: fila 24
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_ESTRATO_DOMINIO
+  descripcion: Estrato de 1 a 6
+  tipo: dominio
+  variables:
+  - Estrato
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Estrato
+  - doc: DA
+    ubicacion: fila 30
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_BARRIO_REQUERIDO
+  descripcion: Barrio diligenciado; puede ir vacío si Otro_Barrio tiene dato
+  tipo: requerido
+  variables:
+  - Barrio
+  parametros:
+    alternativa:
+      Barrio: Otro_Barrio
+  severidad: error
+  especiales: Si la base no trae Otro_Barrio, el barrio vacío se marca como error.
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Barrio
+    nota: puede presentar espacio en blanco si otro_barrio cuenta con valor alfabético
+  accion: Completar el barrio o el otro barrio desde el formato físico.
+- id: RA_AFILIACION_DOMINIO
+  descripcion: Afiliación al SGSS dentro de las opciones
+  tipo: dominio
+  variables:
+  - Afiliación_SGSS
+  parametros:
+    valores:
+    - Contributivo (EPS)
+    - Subsidiado (EPSS)
+    - Régimen excepcional
+    - Ninguno
+    - Ninguna
+    - Contributivo
+    - Subsidiado
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Afiliación_SGSS
+  - doc: DA
+    ubicacion: fila 33
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_AFILIACION_NINGUNO_REVISION
+  descripcion: 'Sin afiliación: debe constar en observaciones la orientación o canalización'
+  tipo: revision
+  estado: revision_humana
+  variables:
+  - Afiliación_SGSS
+  - Observaciones
+  aplica_si:
+    var: Afiliación_SGSS
+    en:
+    - Ninguno
+    - Ninguna
+  parametros:
+    solicitud: Verificar que observaciones registre la información de afiliación o la canalización.
+  severidad: revision
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Afiliación_SGSS
+    nota: si la respuesta es NINGUNO debe quedar registrado en observaciones
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_EAPB_OTRA
+  descripcion: 'EAPB = Otro: Otra_EAPB diligenciada'
+  tipo: condicional
+  variables:
+  - Otra_EAPB
+  aplica_si:
+    var: EAPB
+    en:
+    - Otro
+    - Otra
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+    explicacion: EAPB 'Otro' sin nombre en Otra_EAPB
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable EAPB
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Otra_EAPB
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_TELEFONO_FORMATO
+  descripcion: Teléfono fijo de Bogotá (601 + 7 dígitos) o 8888 (no tiene)
+  tipo: patron
+  variables:
+  - Telefono
+  parametros:
+    patron: 601\d{7}
+    permitidos:
+    - 8888
+    descripcion_esperado: 601 + 7 dígitos, o 8888
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Teléfono
+    nota: verifique que el indicativo corresponda a Bogotá; 8888 cuando no tiene
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_CELULAR_FORMATO
+  descripcion: Celular de 10 dígitos o 8888 (no tiene)
+  tipo: patron
+  variables:
+  - Celular
+  parametros:
+    patron: 3\d{9}
+    permitidos:
+    - 8888
+    descripcion_esperado: 10 dígitos que empiezan por 3, o 8888
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Celular
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_CONTACTO_MINIMO
+  descripcion: Al menos un número de contacto (teléfono o celular distinto de 8888)
+  tipo: condicional
+  variables:
+  - Celular
+  aplica_si:
+    var: Telefono
+    en:
+    - 8888
+    - 7777
+    - 9999
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - 8888
+        - 7777
+        - 9999
+    explicacion: sin ningún número de contacto
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Teléfono
+    nota: entre teléfono fijo o celular debe tener como mínimo un número de contacto
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_CORREO_FORMATO
+  descripcion: Correo con @ y dominio, o 8888 (no tiene) / 7777 (no presenta); 9999 no se acepta
+  tipo: patron
+  variables:
+  - Correo_Electronico
+  parametros:
+    patron: '[^\s@]+@[^\s@]+\.[^\s@]+'
+    permitidos:
+    - 8888
+    - 7777
+    descripcion_esperado: correo, 8888 o 7777
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Correo_Electrónico
+    nota: no se deben encontrar valores 9999
+  - doc: DA
+    ubicacion: fila 23
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_OBSERVACIONES_REQUERIDO
+  descripcion: El campo de observaciones no está vacío
+  tipo: requerido
+  variables:
+  - Observaciones
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Observaciones
+    nota: todas las encuestas deben tener registradas las recomendaciones
+  accion: Completar desde el formato físico.
+- id: RA_DIRECCION_REPETIDA
+  descripcion: Una dirección no se repite en el archivo, salvo estratos 5 y 6 e inquilinatos (máximo dos)
+  tipo: unicidad
+  variables:
+  - Dirección
+  parametros:
+    maximo_por_grupo: 1
+    excepcion_maximo:
+      si:
+        alguna:
+        - var: Estrato
+          en:
+          - 5
+          - 6
+        - var: Tipo_UH
+          en:
+          - Inquilinato
+      maximo: 2
+    explicacion: dirección repetida
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Dirección
+    nota: verificar que no esté duplicada; estratos 5 y 6 pueden tener más de una encuesta
+  accion: 'Candidato a revisión: verificar unidad habitacional y complemento antes de decidir duplicidad.'
+- id: RA_OCUPACION_ESPECIFICA
+  descripcion: La ocupación indica la labor (no 'empleado', 'independiente' o 'contratista')
+  tipo: condicional
+  variables:
+  - Ocupación
+  aplica_si:
+    var: Ocupación
+    vacio: false
+  parametros:
+    entonces_cada:
+      negar:
+        patron: (?i)\s*(empleado|empleada|independiente|contratista|trabajador|trabajadora|999)\s*
+    esperado: labor concreta (por ejemplo, conductor, docente)
+    explicacion: ocupación genérica
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Ocupación
+    nota: que no esté registrado empleado, independiente, contratista ni otro que no indique la labor
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_VIGENCIA_2025
+  descripcion: 'Vigencia octubre–diciembre de 2025: confirmar la fecha de la encuesta'
+  tipo: condicional
+  estado: provisional
+  variables:
+  - Vigencia
+  aplica_si:
+    var: Vigencia
+    contiene:
+    - Octubre - diciembre 2025
+  parametros:
+    entonces_cada:
+      negar:
+        contiene:
+        - Octubre - diciembre 2025
+    esperado: vigencia que corresponda a la fecha de encuesta
+    explicacion: 'vigencia 2025 en un corte de 2026: verificar la vigencia o la fecha (DP-R26)'
+  severidad: alerta
+  fuentes:
+  - doc: DR
+    ubicacion: Preguntas, P-26
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_TIPO_UH_DOMINIO
+  descripcion: Tipo de unidad habitacional dentro de las opciones
+  tipo: dominio
+  variables:
+  - Tipo_UH
+  parametros:
+    valores:
+    - Casa (Independiente)
+    - Casa (Propiedad Horizontal)
+    - Apartamento (Independiente)
+    - Apartamento (Propiedad horizontal)
+    - Habitación
+    - En una edificación no destinada para habitar
+    - Edificio en construcción
+    - Inquilinato
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Tipo_UH
+    nota: 9999 indica error de digitación o información no guardada
+  - doc: DA
+    ubicacion: fila 35
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_DIRECCION_COMPLEMENTO
+  descripcion: 'Apartamentos, casa en propiedad horizontal e inquilinato: la dirección tiene complemento'
+  tipo: condicional
+  variables:
+  - Dirección
+  aplica_si:
+    var: Tipo_UH
+    en:
+    - Apartamento (Independiente)
+    - Apartamento (Propiedad horizontal)
+    - Casa (Propiedad Horizontal)
+    - Inquilinato
+  parametros:
+    entonces_cada:
+      patron: (?i).*\b(AP|APTO|PI|PISO|IN|INT|UN|CA|CS|TO|TORRE|BL|BQ|LT|LOTE|MZ|ET|ED|LC|OF|SO|CN|PH)\b\s*\.?\s*\d*.*
+    esperado: dirección con complemento (AP, IN, UN, TO, BL…)
+    explicacion: tipo de unidad que exige complemento sin complemento en la dirección
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Dirección
+    nota: apartamento independiente, apartamento PH, casa PH e inquilinato deben tener un complemento
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_INQUILINATO_UN
+  descripcion: 'Inquilinato: la dirección contiene el complemento UN (unidad)'
+  tipo: condicional
+  variables:
+  - Dirección
+  aplica_si:
+    var: Tipo_UH
+    en:
+    - Inquilinato
+  parametros:
+    entonces_cada:
+      patron: (?i).*\bUN\b\s*\.?\s*\d*.*
+    explicacion: inquilinato sin complemento UN
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Dirección
+    nota: para inquilinato la dirección debe contar con el complemento UN
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_SI_NO_DOMINIO
+  descripcion: 'Preguntas Sí/No: 1 (Sí) o 2 (No)'
+  tipo: dominio
+  variables:
+  - Hay_Negocio
+  - UH_Posee_Mecanismos
+  - P1_23_Habitacion_P
+  - P1_23_Otras_Habitaciones
+  - P1_23_Estudio
+  - P1_23_Sala_Comedor
+  - P1_23_Cocina
+  - P1_23_Patio
+  - P1_23_Otro
+  - P2_3_Otro
+  - P2_4_Act_Domesticas
+  - P2_4_Estudiando
+  - P2_4_Conversando
+  - P2_4_Trabajando
+  - P2_4_Descansando
+  - P2_4_Leyendo
+  - P2_4_Otro
+  - P2_4_Ninguno
+  - P2_5_Irritabilidad
+  - P2_5_Ansiedad
+  - P2_5_Cefalea
+  - P2_5_Agotamiento_Fisico
+  - P2_5_Dificultad_Concentracion
+  - P2_5_Insomnio
+  - P2_5_Otros
+  - Sindrome_Afectación_Ruido
+  - P2_8_Actividades_Industriales
+  - P2_8_Discotecas_Bares
+  - P2_8_Trafico_Aereo
+  - P2_8_Trafico_Terrestre
+  - P2_8_Iglesias
+  - P2_8_Pregoneo
+  - P2_8_Comercio
+  - P2_8_Instituciones_Educativas
+  - P2_8_Entorno_Habitacional
+  - P2_8_Espacio_Público
+  - P2_8_Otro
+  - P2_9_Interpuso_Queja
+  - P3_1_Ha_Presentado_Enfermedad
+  - P3_2_Ha_Tomado_Medicamento
+  - P3_3_Antituberculosos
+  - P3_3_Furosemida
+  - P3_3_Aspirinas
+  - P3_3_Gentamicina
+  - P3_3_Azitromicina
+  - P3_3_Cefalexina
+  - P3_3_Ibuprofeno
+  - P3_3_Naproxeno
+  - P3_3_Ninguno
+  - P3_4_Antituberculosos
+  - P3_4_Furosemida
+  - P3_4_Aspirinas
+  - P3_4_Gentamicina
+  - P3_4_Azitromicina
+  - P3_4_Cefalexina
+  - P3_4_Ibuprofeno
+  - P3_4_Naproxeno
+  - P3_4_Ninguno
+  - P3_5_Familiares_Perdida_Auditiva
+  - P3_6_Acúfenos
+  - P3_6_Vértigo
+  - P3_6_Otalgia
+  - P3_6_Otitis
+  - P3_6_Otorrea
+  - P3_6_Prurito
+  - P3_6_Ninguno
+  - P3_7_Acúfenos
+  - P3_7_Vértigo
+  - P3_7_Otalgia
+  - P3_7_Otitis
+  - P3_7_Otorrea
+  - P3_7_Prurito
+  - P3_7_Ninguno
+  - P3_8_Escucha_Bien
+  - P3_9_Mejor_Algun_Oído
+  - Habito_Audifonos
+  - Habito_Motocicleta
+  - Habito_Discoteca
+  - Habito_Tejo
+  - Habito_Poligono
+  - P4_2_Fuma
+  - P42_1_Uso_SEAN_SSSN
+  - P4_3_Sustancias_Psicoactivas
+  - P4_6_Exposicion_Actividad
+  - P4_7_Uso_Proteccion_Auditiva
+  - Encuestado_A_Canalizar
+  parametros:
+    valores: *id001
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Sexo
+    nota: si aparece 0 se presentó error de digitación o no se guardó la información
+  - doc: DA
+    ubicacion: fila 13
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_NEGOCIO_NO
+  descripcion: 'Si Hay_Negocio = 2: Cual_Negocio en 999 (salto)'
+  tipo: condicional
+  variables: &id002
+  - Cual_Negocio
+  aplica_si:
+    var: Hay_Negocio
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Cual_Negocio
+    nota: puede presentar 999 cuando Hay_Negocio es 2
+  - doc: DA
+    ubicacion: fila 44
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_NEGOCIO_SI
+  descripcion: 'Si Hay_Negocio = 1: Cual_Negocio diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id002
+  aplica_si:
+    var: Hay_Negocio
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Cual_Negocio
+  - doc: DA
+    ubicacion: fila 44
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_TIEMPO_RESIDENCIA_RANGO
+  descripcion: 'Tiempo de residencia: entero de 1 año o más'
+  tipo: rango
+  variables:
+  - Tiempo_residencia_UH
+  parametros:
+    min: 1
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Tiempo_residencia_UH
+    nota: igual o mayor a 1 año
+  - doc: DA
+    ubicacion: fila 45
+    nota: desde 2026 el criterio es 1 año
+  - doc: DR
+    ubicacion: Preguntas, P-11
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_TIEMPO_RESIDENCIA_EDAD
+  descripcion: El tiempo de residencia no supera la edad
+  tipo: comparacion
+  parametros:
+    izquierda:
+      var: Tiempo_residencia_UH
+    operador: <=
+    derecha:
+      var: Edad
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Tiempo_residencia_UH
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_PERIODO_RESIDENCIA_DOMINIO
+  descripcion: Periodo de residencia en años
+  tipo: dominio
+  variables:
+  - Periodo_residencia_UH
+  parametros:
+    valores:
+    - Año(s)
+    - Años
+    - Año
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Periodo_residencia_UH
+    nota: si presenta 9999 es un error de digitación
+  - doc: DA
+    ubicacion: fila 46
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_HORAS_PERMANENCIA_RANGO
+  descripcion: 'Horas de permanencia en la vivienda: entero de 1 a 24'
+  tipo: rango
+  variables:
+  - Horas_permanencia_UH
+  parametros:
+    min: 1
+    max: 24
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Horas_permanencia_UH
+    nota: no debe superar 24 horas; 999 es error de digitación
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_HORAS_PERMANENCIA_MINIMO
+  descripcion: Horas de permanencia de 4 o más, según el diccionario
+  tipo: rango
+  variables:
+  - Horas_permanencia_UH
+  parametros:
+    min: 4
+    max: 24
+    especiales:
+    - 999
+  severidad: alerta
+  fuentes:
+  - doc: DA
+    ubicacion: fila 47
+    nota: 4 a 24
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_PERSONAS_RANGO
+  descripcion: 'Personas en la unidad habitacional: entero de 1 a 25'
+  tipo: rango
+  variables:
+  - Personas_en_UH
+  parametros:
+    min: 1
+    max: 25
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: DA
+    ubicacion: fila 48
+    nota: 1 a 25
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Personas_en_UH
+    nota: 999 es error de digitación
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_MECANISMOS_NO
+  descripcion: 'Si UH_Posee_Mecanismos = 2: Funcionan_Mecanismos, P1_23_Cual_Otro en 999 (salto)'
+  tipo: condicional
+  variables:
+  - Funcionan_Mecanismos
+  - P1_23_Cual_Otro
+  aplica_si:
+    var: UH_Posee_Mecanismos
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Funcionan_Mecanismos
+    nota: puede presentar 999 cuando UH_Posee_Mecanismos es 2
+  - doc: DA
+    ubicacion: fila 50
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUNCIONAN_DOMINIO
+  descripcion: 'Funcionan los mecanismos: 1, 2 o 999 (salto)'
+  tipo: dominio
+  variables:
+  - Funcionan_Mecanismos
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Funcionan_Mecanismos
+  - doc: DA
+    ubicacion: fila 50
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_MECANISMO_OTRO_NO
+  descripcion: 'Si P1_23_Otro = 2: P1_23_Cual_Otro en 999 (salto)'
+  tipo: condicional
+  variables:
+  - P1_23_Cual_Otro
+  aplica_si:
+    var: P1_23_Otro
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P1_23_Cual_Otro
+    nota: puede presentar 999 cuando P1_23_Otro es 2
+  - doc: DA
+    ubicacion: fila 58
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_PERCIBE_DOMINIO
+  descripcion: 'Percepción de ruido: Siempre, A veces o Nunca'
+  tipo: dominio
+  variables:
+  - P2_1_Percibe_RuidoUH
+  parametros:
+    valores:
+    - Siempre
+    - A veces
+    - Nunca
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_1_Percibe_RuidoUH
+    nota: 9999 es error de digitación; el diccionario lo codifica 1/2 (DP-R01)
+  - doc: DA
+    ubicacion: fila 59
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_PERCIBE_NO
+  descripcion: 'Si P2_1_Percibe_RuidoUH = Nunca: P2_2_Horario_Percepcion, P2_3_Habitación_Principal, P2_3_Estudio, P2_3_Cocina, P2_3_Otras_Habitaciones, P2_3_Sala_Comedor,
+    P2_3_Patio en 999 (salto)'
+  tipo: condicional
+  variables: &id003
+  - P2_2_Horario_Percepcion
+  - P2_3_Habitación_Principal
+  - P2_3_Estudio
+  - P2_3_Cocina
+  - P2_3_Otras_Habitaciones
+  - P2_3_Sala_Comedor
+  - P2_3_Patio
+  aplica_si:
+    var: P2_1_Percibe_RuidoUH
+    en:
+    - Nunca
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_2_Horario_Percepcion
+    nota: puede presentar 999 cuando P2_1_Percibe_RuidoUH es Nunca
+  - doc: DA
+    ubicacion: fila 60
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_PERCIBE_SI
+  descripcion: 'Si P2_1_Percibe_RuidoUH = [''Siempre'', ''A veces'']: P2_2_Horario_Percepcion, P2_3_Habitación_Principal, P2_3_Estudio, P2_3_Cocina, P2_3_Otras_Habitaciones,
+    P2_3_Sala_Comedor, P2_3_Patio diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id003
+  aplica_si:
+    var: P2_1_Percibe_RuidoUH
+    en:
+    - Siempre
+    - A veces
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_2_Horario_Percepcion
+  - doc: DA
+    ubicacion: fila 60
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_HORARIO_DOMINIO
+  descripcion: 'Horario de percepción: Diurno, Nocturno, Todo el día o 999'
+  tipo: dominio
+  variables:
+  - P2_2_Horario_Percepcion
+  parametros:
+    valores:
+    - Diurno
+    - Nocturno
+    - Todo el día
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_2_Horario_Percepcion
+  - doc: DA
+    ubicacion: fila 60
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_AFECTACION_DOMINIO
+  descripcion: 'Afectación por lugar: 1 a 5, NA/N/A, NP o 999'
+  tipo: dominio
+  variables:
+  - P2_3_Habitación_Principal
+  - P2_3_Estudio
+  - P2_3_Cocina
+  - P2_3_Otras_Habitaciones
+  - P2_3_Sala_Comedor
+  - P2_3_Patio
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - N/A
+    - NA
+    - NP
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_3_Habitación_Principal
+    nota: valor numérico de 1 a 5 y alfabético N/A, NP (DP-R09)
+  - doc: DA
+    ubicacion: fila 61
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_LUGAR_OTRO_NO
+  descripcion: 'Si P2_3_Otro = 2: P2_3_Cual, P2_3_Valor_Otro en 999 (salto)'
+  tipo: condicional
+  variables: &id004
+  - P2_3_Cual
+  - P2_3_Valor_Otro
+  aplica_si:
+    var: P2_3_Otro
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_3_Cual
+    nota: puede presentar 999 cuando P2_3_Otro es 2
+  - doc: DA
+    ubicacion: fila 68
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_LUGAR_OTRO_SI
+  descripcion: 'Si P2_3_Otro = 1: P2_3_Cual, P2_3_Valor_Otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id004
+  aplica_si:
+    var: P2_3_Otro
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_3_Cual
+  - doc: DA
+    ubicacion: fila 68
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_LUGAR_OTRO_VALOR_DOMINIO
+  descripcion: 'Afectación en otro lugar: 1 a 5 o 999'
+  tipo: dominio
+  variables:
+  - P2_3_Valor_Otro
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_3_Valor_Otro
+  - doc: DA
+    ubicacion: fila 69
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_MOLESTIA_OTRA_NO
+  descripcion: 'Si P2_4_Otro = 2: P2_4_Cual_Otro en 999 (salto)'
+  tipo: condicional
+  variables: &id005
+  - P2_4_Cual_Otro
+  aplica_si:
+    var: P2_4_Otro
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_4_Cual_Otro
+    nota: puede presentar 999 cuando P2_4_Otro es 2
+  - doc: DA
+    ubicacion: fila 77
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_MOLESTIA_OTRA_SI
+  descripcion: 'Si P2_4_Otro = 1: P2_4_Cual_Otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id005
+  aplica_si:
+    var: P2_4_Otro
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_4_Cual_Otro
+  - doc: DA
+    ubicacion: fila 77
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_MOLESTIA_NINGUNO
+  descripcion: 'Molestias: Ninguno no puede ser 1 si hay una actividad con molestia'
+  tipo: exclusion_ninguno
+  variables:
+  - P2_4_Ninguno
+  parametros:
+    opciones:
+    - P2_4_Act_Domesticas
+    - P2_4_Estudiando
+    - P2_4_Conversando
+    - P2_4_Trabajando
+    - P2_4_Descansando
+    - P2_4_Leyendo
+    - P2_4_Otro
+    ninguno: P2_4_Ninguno
+    solo_contradiccion: true
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_4_Ninguno
+  - doc: DR
+    ubicacion: Preguntas, P-13
+    nota: no se exige Ninguno = 1 cuando todo es No
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_SINTOMA_IRRITABILIDAD_NO
+  descripcion: 'Si P2_5_Irritabilidad = 2: P2_5_Irritabilidad_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id006
+  - P2_5_Irritabilidad_Frec
+  aplica_si:
+    var: P2_5_Irritabilidad
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Irritabilidad_Frec
+    nota: puede presentar 999 cuando P2_5_Irritabilidad es 2
+  - doc: DA
+    ubicacion: fila 80
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_SINTOMA_IRRITABILIDAD_SI
+  descripcion: 'Si P2_5_Irritabilidad = 1: P2_5_Irritabilidad_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id006
+  aplica_si:
+    var: P2_5_Irritabilidad
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Irritabilidad_Frec
+  - doc: DA
+    ubicacion: fila 80
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_SINTOMA_ANSIEDAD_NO
+  descripcion: 'Si P2_5_Ansiedad = 2: P2_5_Ansiedad_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id007
+  - P2_5_Ansiedad_Frec
+  aplica_si:
+    var: P2_5_Ansiedad
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Ansiedad_Frec
+    nota: puede presentar 999 cuando P2_5_Ansiedad es 2
+  - doc: DA
+    ubicacion: fila 82
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_SINTOMA_ANSIEDAD_SI
+  descripcion: 'Si P2_5_Ansiedad = 1: P2_5_Ansiedad_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id007
+  aplica_si:
+    var: P2_5_Ansiedad
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Ansiedad_Frec
+  - doc: DA
+    ubicacion: fila 82
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_SINTOMA_CEFALEA_NO
+  descripcion: 'Si P2_5_Cefalea = 2: P2_5_Cefalea_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id008
+  - P2_5_Cefalea_Frec
+  aplica_si:
+    var: P2_5_Cefalea
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Cefalea_Frec
+    nota: puede presentar 999 cuando P2_5_Cefalea es 2
+  - doc: DA
+    ubicacion: fila 84
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_SINTOMA_CEFALEA_SI
+  descripcion: 'Si P2_5_Cefalea = 1: P2_5_Cefalea_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id008
+  aplica_si:
+    var: P2_5_Cefalea
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Cefalea_Frec
+  - doc: DA
+    ubicacion: fila 84
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_SINTOMA_AGOTAMIENTO_FISICO_NO
+  descripcion: 'Si P2_5_Agotamiento_Fisico = 2: P2_5_Agotamiento_Fisico_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id009
+  - P2_5_Agotamiento_Fisico_Frec
+  aplica_si:
+    var: P2_5_Agotamiento_Fisico
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Agotamiento_Fisico_Frec
+    nota: puede presentar 999 cuando P2_5_Agotamiento_Fisico es 2
+  - doc: DA
+    ubicacion: fila 86
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_SINTOMA_AGOTAMIENTO_FISICO_SI
+  descripcion: 'Si P2_5_Agotamiento_Fisico = 1: P2_5_Agotamiento_Fisico_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id009
+  aplica_si:
+    var: P2_5_Agotamiento_Fisico
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Agotamiento_Fisico_Frec
+  - doc: DA
+    ubicacion: fila 86
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_SINTOMA_DIFICULTAD_CONCENTRACION_NO
+  descripcion: 'Si P2_5_Dificultad_Concentracion = 2: P2_5_Dificultad_Concentracion_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id010
+  - P2_5_Dificultad_Concentracion_Frec
+  aplica_si:
+    var: P2_5_Dificultad_Concentracion
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Dificultad_Concentracion_Frec
+    nota: puede presentar 999 cuando P2_5_Dificultad_Concentracion es 2
+  - doc: DA
+    ubicacion: fila 88
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_SINTOMA_DIFICULTAD_CONCENTRACION_SI
+  descripcion: 'Si P2_5_Dificultad_Concentracion = 1: P2_5_Dificultad_Concentracion_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id010
+  aplica_si:
+    var: P2_5_Dificultad_Concentracion
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Dificultad_Concentracion_Frec
+  - doc: DA
+    ubicacion: fila 88
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_SINTOMA_INSOMNIO_NO
+  descripcion: 'Si P2_5_Insomnio = 2: P2_5_Insomnio_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id011
+  - P2_5_Insomnio_Frec
+  aplica_si:
+    var: P2_5_Insomnio
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Insomnio_Frec
+    nota: puede presentar 999 cuando P2_5_Insomnio es 2
+  - doc: DA
+    ubicacion: fila 90
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_SINTOMA_INSOMNIO_SI
+  descripcion: 'Si P2_5_Insomnio = 1: P2_5_Insomnio_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id011
+  aplica_si:
+    var: P2_5_Insomnio
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Insomnio_Frec
+  - doc: DA
+    ubicacion: fila 90
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_SINTOMA_OTROS_NO
+  descripcion: 'Si P2_5_Otros = 2: P2_5_Otros_Frec en 999 (salto)'
+  tipo: condicional
+  variables: &id012
+  - P2_5_Otros_Frec
+  aplica_si:
+    var: P2_5_Otros
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Otros_Frec
+    nota: puede presentar 999 cuando P2_5_Otros es 2
+  - doc: DA
+    ubicacion: fila 92
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_SINTOMA_OTROS_SI
+  descripcion: 'Si P2_5_Otros = 1: P2_5_Otros_Frec diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id012
+  aplica_si:
+    var: P2_5_Otros
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Otros_Frec
+  - doc: DA
+    ubicacion: fila 92
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_SINTOMA_FREC_DOMINIO
+  descripcion: 'Frecuencia del síntoma: Siempre, A veces, Rara vez o 999'
+  tipo: dominio
+  variables:
+  - P2_5_Irritabilidad_Frec
+  - P2_5_Ansiedad_Frec
+  - P2_5_Cefalea_Frec
+  - P2_5_Agotamiento_Fisico_Frec
+  - P2_5_Dificultad_Concentracion_Frec
+  - P2_5_Insomnio_Frec
+  - P2_5_Otros_Frec
+  parametros:
+    valores:
+    - Siempre
+    - A veces
+    - Rara vez
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Irritabilidad_Frec
+  - doc: DA
+    ubicacion: fila 80
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_SINTOMA_OTRO_CUAL_NO
+  descripcion: 'Si P2_5_Otros = 2: P2_5_Cual_Otro en 999 (salto)'
+  tipo: condicional
+  variables: &id013
+  - P2_5_Cual_Otro
+  aplica_si:
+    var: P2_5_Otros
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Cual_Otro
+    nota: puede presentar 999 cuando P2_5_Otros es 2
+  - doc: DA
+    ubicacion: fila 93
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_SINTOMA_OTRO_CUAL_SI
+  descripcion: 'Si P2_5_Otros = 1: P2_5_Cual_Otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id013
+  aplica_si:
+    var: P2_5_Otros
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Cual_Otro
+  - doc: DA
+    ubicacion: fila 93
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_SINDROME
+  descripcion: Síndrome de afectación por ruido = 1 con 3 o más síntomas de P2_5
+  tipo: funcion
+  variables:
+  - Sindrome_Afectación_Ruido
+  parametros:
+    nombre: conteo_minimo
+    args:
+      destino: Sindrome_Afectación_Ruido
+      opciones:
+      - P2_5_Irritabilidad
+      - P2_5_Ansiedad
+      - P2_5_Cefalea
+      - P2_5_Agotamiento_Fisico
+      - P2_5_Dificultad_Concentracion
+      - P2_5_Insomnio
+      - P2_5_Otros
+    opciones:
+      umbral: 3
+      si: 1
+      'no': 2
+  severidad: error
+  fuentes:
+  - doc: DA
+    ubicacion: fila 94
+    nota: presentación de 3 o más síntomas de la pregunta 2_5
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_SUENO_FREC_DOMINIO
+  descripcion: 'Dificultad para dormir e interrupción del sueño: Siempre, A veces o Nunca'
+  tipo: dominio
+  variables:
+  - P2_6_Frecuencia_Dificultad_Dormir
+  - P2_7_Frecuencia_Interrupcion_Sueño
+  parametros:
+    valores:
+    - Siempre
+    - A veces
+    - Nunca
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_6_Frecuencia_Dificultad_Dormir
+    nota: 9999 es error de digitación
+  - doc: DA
+    ubicacion: fila 95
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_INSOMNIO_REVISION
+  descripcion: 'Insomnio = 1 con dificultad para dormir e interrupción del sueño = Nunca: revisar coherencia'
+  tipo: revision
+  estado: revision_humana
+  variables:
+  - P2_5_Insomnio
+  - P2_6_Frecuencia_Dificultad_Dormir
+  - P2_7_Frecuencia_Interrupcion_Sueño
+  aplica_si:
+    todas:
+    - var: P2_5_Insomnio
+      en:
+      - 1
+    - var: P2_6_Frecuencia_Dificultad_Dormir
+      en:
+      - Nunca
+    - var: P2_7_Frecuencia_Interrupcion_Sueño
+      en:
+      - Nunca
+  parametros:
+    solicitud: Verificar en el formato la respuesta de insomnio frente a las preguntas de sueño.
+  severidad: revision
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_5_Insomnio_Frec
+    nota: cruzar P2_5_Insomnio con P2_6 y P2_7 para revisar coherencia
+  - doc: DR
+    ubicacion: Preguntas, P-16
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_FUENTE_ACTIVIDADES_INDUSTRIALES_NO
+  descripcion: 'Si P2_8_Actividades_Industriales = 2: P2_8_Act_Industriales_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id014
+  - P2_8_Act_Industriales_Valor
+  aplica_si:
+    var: P2_8_Actividades_Industriales
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Act_Industriales_Valor
+    nota: puede presentar 999 cuando P2_8_Actividades_Industriales es 2
+  - doc: DA
+    ubicacion: fila 98
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_ACTIVIDADES_INDUSTRIALES_SI
+  descripcion: 'Si P2_8_Actividades_Industriales = 1: P2_8_Act_Industriales_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id014
+  aplica_si:
+    var: P2_8_Actividades_Industriales
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Act_Industriales_Valor
+  - doc: DA
+    ubicacion: fila 98
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_DISCOTECAS_BARES_NO
+  descripcion: 'Si P2_8_Discotecas_Bares = 2: P2_8_Discotecas_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id015
+  - P2_8_Discotecas_Valor
+  aplica_si:
+    var: P2_8_Discotecas_Bares
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Discotecas_Valor
+    nota: puede presentar 999 cuando P2_8_Discotecas_Bares es 2
+  - doc: DA
+    ubicacion: fila 100
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_DISCOTECAS_BARES_SI
+  descripcion: 'Si P2_8_Discotecas_Bares = 1: P2_8_Discotecas_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id015
+  aplica_si:
+    var: P2_8_Discotecas_Bares
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Discotecas_Valor
+  - doc: DA
+    ubicacion: fila 100
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_TRAFICO_AEREO_NO
+  descripcion: 'Si P2_8_Trafico_Aereo = 2: P2_8_Trafico_Aereo_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id016
+  - P2_8_Trafico_Aereo_Valor
+  aplica_si:
+    var: P2_8_Trafico_Aereo
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Trafico_Aereo_Valor
+    nota: puede presentar 999 cuando P2_8_Trafico_Aereo es 2
+  - doc: DA
+    ubicacion: fila 102
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_TRAFICO_AEREO_SI
+  descripcion: 'Si P2_8_Trafico_Aereo = 1: P2_8_Trafico_Aereo_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id016
+  aplica_si:
+    var: P2_8_Trafico_Aereo
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Trafico_Aereo_Valor
+  - doc: DA
+    ubicacion: fila 102
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_TRAFICO_TERRESTRE_NO
+  descripcion: 'Si P2_8_Trafico_Terrestre = 2: P2_8_Trafico_Terrestre_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id017
+  - P2_8_Trafico_Terrestre_Valor
+  aplica_si:
+    var: P2_8_Trafico_Terrestre
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Trafico_Terrestre_Valor
+    nota: puede presentar 999 cuando P2_8_Trafico_Terrestre es 2
+  - doc: DA
+    ubicacion: fila 104
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_TRAFICO_TERRESTRE_SI
+  descripcion: 'Si P2_8_Trafico_Terrestre = 1: P2_8_Trafico_Terrestre_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id017
+  aplica_si:
+    var: P2_8_Trafico_Terrestre
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Trafico_Terrestre_Valor
+  - doc: DA
+    ubicacion: fila 104
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_IGLESIAS_NO
+  descripcion: 'Si P2_8_Iglesias = 2: P2_8_Iglesias_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id018
+  - P2_8_Iglesias_Valor
+  aplica_si:
+    var: P2_8_Iglesias
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Iglesias_Valor
+    nota: puede presentar 999 cuando P2_8_Iglesias es 2
+  - doc: DA
+    ubicacion: fila 106
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_IGLESIAS_SI
+  descripcion: 'Si P2_8_Iglesias = 1: P2_8_Iglesias_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id018
+  aplica_si:
+    var: P2_8_Iglesias
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Iglesias_Valor
+  - doc: DA
+    ubicacion: fila 106
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_PREGONEO_NO
+  descripcion: 'Si P2_8_Pregoneo = 2: P2_8_Pregoneo_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id019
+  - P2_8_Pregoneo_Valor
+  aplica_si:
+    var: P2_8_Pregoneo
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Pregoneo_Valor
+    nota: puede presentar 999 cuando P2_8_Pregoneo es 2
+  - doc: DA
+    ubicacion: fila 108
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_PREGONEO_SI
+  descripcion: 'Si P2_8_Pregoneo = 1: P2_8_Pregoneo_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id019
+  aplica_si:
+    var: P2_8_Pregoneo
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Pregoneo_Valor
+  - doc: DA
+    ubicacion: fila 108
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_COMERCIO_NO
+  descripcion: 'Si P2_8_Comercio = 2: P2_8_Comercio_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id020
+  - P2_8_Comercio_Valor
+  aplica_si:
+    var: P2_8_Comercio
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Comercio_Valor
+    nota: puede presentar 999 cuando P2_8_Comercio es 2
+  - doc: DA
+    ubicacion: fila 110
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_COMERCIO_SI
+  descripcion: 'Si P2_8_Comercio = 1: P2_8_Comercio_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id020
+  aplica_si:
+    var: P2_8_Comercio
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Comercio_Valor
+  - doc: DA
+    ubicacion: fila 110
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_INSTITUCIONES_EDUCATIVAS_NO
+  descripcion: 'Si P2_8_Instituciones_Educativas = 2: P2_8_Inst_Educativas_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id021
+  - P2_8_Inst_Educativas_Valor
+  aplica_si:
+    var: P2_8_Instituciones_Educativas
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Inst_Educativas_Valor
+    nota: puede presentar 999 cuando P2_8_Instituciones_Educativas es 2
+  - doc: DA
+    ubicacion: fila 112
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_INSTITUCIONES_EDUCATIVAS_SI
+  descripcion: 'Si P2_8_Instituciones_Educativas = 1: P2_8_Inst_Educativas_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id021
+  aplica_si:
+    var: P2_8_Instituciones_Educativas
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Inst_Educativas_Valor
+  - doc: DA
+    ubicacion: fila 112
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_ENTORNO_HABITACIONAL_NO
+  descripcion: 'Si P2_8_Entorno_Habitacional = 2: P2_8_Ent_Habitacional_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id022
+  - P2_8_Ent_Habitacional_Valor
+  aplica_si:
+    var: P2_8_Entorno_Habitacional
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Ent_Habitacional_Valor
+    nota: puede presentar 999 cuando P2_8_Entorno_Habitacional es 2
+  - doc: DA
+    ubicacion: fila 114
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_ENTORNO_HABITACIONAL_SI
+  descripcion: 'Si P2_8_Entorno_Habitacional = 1: P2_8_Ent_Habitacional_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id022
+  aplica_si:
+    var: P2_8_Entorno_Habitacional
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Ent_Habitacional_Valor
+  - doc: DA
+    ubicacion: fila 114
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_ESPACIO_PUBLICO_NO
+  descripcion: 'Si P2_8_Espacio_Público = 2: P2_8_Espacio_Público_Valor en 999 (salto)'
+  tipo: condicional
+  variables: &id023
+  - P2_8_Espacio_Público_Valor
+  aplica_si:
+    var: P2_8_Espacio_Público
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Espacio_Público_Valor
+    nota: puede presentar 999 cuando P2_8_Espacio_Público es 2
+  - doc: DA
+    ubicacion: fila 116
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_ESPACIO_PUBLICO_SI
+  descripcion: 'Si P2_8_Espacio_Público = 1: P2_8_Espacio_Público_Valor diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id023
+  aplica_si:
+    var: P2_8_Espacio_Público
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Espacio_Público_Valor
+  - doc: DA
+    ubicacion: fila 116
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_OTRO_NO
+  descripcion: 'Si P2_8_Otro = 2: P2_8_Valor_Otro en 999 (salto)'
+  tipo: condicional
+  variables: &id024
+  - P2_8_Valor_Otro
+  aplica_si:
+    var: P2_8_Otro
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Valor_Otro
+    nota: puede presentar 999 cuando P2_8_Otro es 2
+  - doc: DA
+    ubicacion: fila 119
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_OTRO_SI
+  descripcion: 'Si P2_8_Otro = 1: P2_8_Valor_Otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id024
+  aplica_si:
+    var: P2_8_Otro
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Valor_Otro
+  - doc: DA
+    ubicacion: fila 119
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_FUENTE_VALOR_DOMINIO
+  descripcion: 'Molestia por fuente: 1 a 5 o 999'
+  tipo: dominio
+  variables:
+  - P2_8_Act_Industriales_Valor
+  - P2_8_Discotecas_Valor
+  - P2_8_Trafico_Aereo_Valor
+  - P2_8_Trafico_Terrestre_Valor
+  - P2_8_Iglesias_Valor
+  - P2_8_Pregoneo_Valor
+  - P2_8_Comercio_Valor
+  - P2_8_Inst_Educativas_Valor
+  - P2_8_Ent_Habitacional_Valor
+  - P2_8_Espacio_Público_Valor
+  - P2_8_Valor_Otro
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Act_Industriales_Valor
+  - doc: DA
+    ubicacion: fila 98
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_FUENTE_OTRA_CUAL_NO
+  descripcion: 'Si P2_8_Otro = 2: P2_8_Cual_otro en 999 (salto)'
+  tipo: condicional
+  variables: &id025
+  - P2_8_Cual_otro
+  aplica_si:
+    var: P2_8_Otro
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Cual_otro
+    nota: puede presentar 999 cuando P2_8_Otro es 2
+  - doc: DA
+    ubicacion: fila 118
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUENTE_OTRA_CUAL_SI
+  descripcion: 'Si P2_8_Otro = 1: P2_8_Cual_otro diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id025
+  aplica_si:
+    var: P2_8_Otro
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_8_Cual_otro
+  - doc: DA
+    ubicacion: fila 118
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_QUEJA_NO
+  descripcion: 'Si P2_9_Interpuso_Queja = 2: P2_9_Cual_Entidad, P2_10_Dió_Solución en 999 (salto)'
+  tipo: condicional
+  variables: &id026
+  - P2_9_Cual_Entidad
+  - P2_10_Dió_Solución
+  aplica_si:
+    var: P2_9_Interpuso_Queja
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_9_Cual_Entidad
+    nota: puede presentar 999 cuando P2_9_Interpuso_Queja es 2
+  - doc: DA
+    ubicacion: fila 121
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_QUEJA_SI
+  descripcion: 'Si P2_9_Interpuso_Queja = 1: P2_9_Cual_Entidad, P2_10_Dió_Solución diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id026
+  aplica_si:
+    var: P2_9_Interpuso_Queja
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_9_Cual_Entidad
+  - doc: DA
+    ubicacion: fila 121
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_SOLUCION_DOMINIO
+  descripcion: 'Solución a la queja: 1, 2 o 999 (salto)'
+  tipo: dominio
+  variables:
+  - P2_10_Dió_Solución
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P2_10_Dió_Solución
+  - doc: DA
+    ubicacion: fila 122
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_ENFERMEDAD_NO
+  descripcion: 'Si P3_1_Ha_Presentado_Enfermedad = 2: P3_1_Cuál_Enfermedad, P3_1_Tiempo_Enfermedad, P3_1_Periodo_Enfermedad en 999 (salto)'
+  tipo: condicional
+  variables: &id027
+  - P3_1_Cuál_Enfermedad
+  - P3_1_Tiempo_Enfermedad
+  - P3_1_Periodo_Enfermedad
+  aplica_si:
+    var: P3_1_Ha_Presentado_Enfermedad
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_1_Cuál_Enfermedad
+    nota: puede presentar 999 cuando P3_1_Ha_Presentado_Enfermedad es 2
+  - doc: DA
+    ubicacion: fila 124
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_ENFERMEDAD_SI
+  descripcion: 'Si P3_1_Ha_Presentado_Enfermedad = 1: P3_1_Cuál_Enfermedad, P3_1_Tiempo_Enfermedad, P3_1_Periodo_Enfermedad diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id027
+  aplica_si:
+    var: P3_1_Ha_Presentado_Enfermedad
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_1_Cuál_Enfermedad
+  - doc: DA
+    ubicacion: fila 124
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_PERIODO_ENFERMEDAD_DOMINIO
+  descripcion: 'Periodo de la enfermedad: años, meses o 999'
+  tipo: dominio
+  variables:
+  - P3_1_Periodo_Enfermedad
+  parametros:
+    valores:
+    - Año(s)
+    - Mes(es)
+    - Años
+    - Meses
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_1_Periodo_Enfermedad
+  - doc: DA
+    ubicacion: fila 126
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_TIEMPO_ENFERMEDAD_EDAD
+  descripcion: El tiempo de enfermedad en años no supera la edad
+  tipo: comparacion
+  aplica_si:
+    var: P3_1_Periodo_Enfermedad
+    en:
+    - Año(s)
+    - Años
+  parametros:
+    izquierda:
+      var: P3_1_Tiempo_Enfermedad
+    operador: <=
+    derecha:
+      var: Edad
+    especiales:
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_1_Tiempo_Enfermedad
+    nota: que el tiempo reportado de la enfermedad no supere la edad
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_MEDICAMENTO_NO
+  descripcion: 'Si P3_2_Ha_Tomado_Medicamento = 2: P3_2_Cuál_Medicamento en 999 (salto)'
+  tipo: condicional
+  variables: &id028
+  - P3_2_Cuál_Medicamento
+  aplica_si:
+    var: P3_2_Ha_Tomado_Medicamento
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_2_Cuál_Medicamento
+    nota: puede presentar 999 cuando P3_2_Ha_Tomado_Medicamento es 2
+  - doc: DA
+    ubicacion: fila 128
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_MEDICAMENTO_SI
+  descripcion: 'Si P3_2_Ha_Tomado_Medicamento = 1: P3_2_Cuál_Medicamento diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id028
+  aplica_si:
+    var: P3_2_Ha_Tomado_Medicamento
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_2_Cuál_Medicamento
+  - doc: DA
+    ubicacion: fila 128
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_P3_3_NINGUNO
+  descripcion: 'P3_3: Ninguno = 1 solo si no se marca ningún medicamento'
+  tipo: exclusion_ninguno
+  variables:
+  - P3_3_Ninguno
+  parametros:
+    opciones:
+    - P3_3_Antituberculosos
+    - P3_3_Furosemida
+    - P3_3_Aspirinas
+    - P3_3_Gentamicina
+    - P3_3_Azitromicina
+    - P3_3_Cefalexina
+    - P3_3_Ibuprofeno
+    - P3_3_Naproxeno
+    ninguno: P3_3_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_3_Antituberculosos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_P3_4_NINGUNO
+  descripcion: 'P3_4: Ninguno = 1 solo si no se marca ningún medicamento'
+  tipo: exclusion_ninguno
+  variables:
+  - P3_4_Ninguno
+  parametros:
+    opciones:
+    - P3_4_Antituberculosos
+    - P3_4_Furosemida
+    - P3_4_Aspirinas
+    - P3_4_Gentamicina
+    - P3_4_Azitromicina
+    - P3_4_Cefalexina
+    - P3_4_Ibuprofeno
+    - P3_4_Naproxeno
+    ninguno: P3_4_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_4_Antituberculosos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_FAMILIARES_DETALLE
+  descripcion: 'Familiares con pérdida auditiva = 1: al menos uno de padres, abuelos o hermanos = 1'
+  tipo: al_menos_uno
+  variables:
+  - P3_5_A_Padres
+  - P3_5_A_Abuelos
+  - P3_5_A_Hermanos
+  aplica_si:
+    var: P3_5_Familiares_Perdida_Auditiva
+    en:
+    - 1
+  parametros:
+    valor: 1
+    etiqueta: P3_5_familiares
+    explicacion: familiar con pérdida auditiva sin parentesco marcado
+  severidad: error
+  fuentes:
+  - doc: DA
+    ubicacion: fila 148
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_FAMILIARES_NO
+  descripcion: 'Familiares con pérdida auditiva = 2: padres, abuelos y hermanos en 2 o 999'
+  tipo: condicional
+  variables:
+  - P3_5_A_Padres
+  - P3_5_A_Abuelos
+  - P3_5_A_Hermanos
+  aplica_si:
+    var: P3_5_Familiares_Perdida_Auditiva
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 2
+      - 999
+    explicacion: sin familiares con pérdida auditiva pero con un parentesco marcado
+  severidad: error
+  fuentes:
+  - doc: DA
+    ubicacion: fila 148
+    nota: los valores perdidos corresponden a las personas que no tienen familiares
+  - doc: DR
+    ubicacion: Preguntas, P-12
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_FAMILIARES_DOMINIO
+  descripcion: 'Parentesco con pérdida auditiva: 1, 2 o 999'
+  tipo: dominio
+  variables:
+  - P3_5_A_Padres
+  - P3_5_A_Abuelos
+  - P3_5_A_Hermanos
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_5_A_Padres
+  - doc: DA
+    ubicacion: fila 148
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_P3_6_NINGUNO
+  descripcion: 'P3_6: Ninguno = 1 solo si no se marca ningún síntoma de oído'
+  tipo: exclusion_ninguno
+  variables:
+  - P3_6_Ninguno
+  parametros:
+    opciones:
+    - P3_6_Acúfenos
+    - P3_6_Vértigo
+    - P3_6_Otalgia
+    - P3_6_Otitis
+    - P3_6_Otorrea
+    - P3_6_Prurito
+    ninguno: P3_6_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_6_Acúfenos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_P3_7_NINGUNO
+  descripcion: 'P3_7: Ninguno = 1 solo si no se marca ningún síntoma de oído'
+  tipo: exclusion_ninguno
+  variables:
+  - P3_7_Ninguno
+  parametros:
+    opciones:
+    - P3_7_Acúfenos
+    - P3_7_Vértigo
+    - P3_7_Otalgia
+    - P3_7_Otitis
+    - P3_7_Otorrea
+    - P3_7_Prurito
+    ninguno: P3_7_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_7_Acúfenos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_P3_7_ACUFENOS_EN_P3_6
+  descripcion: 'Síntoma Acúfenos marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Acúfenos
+  aplica_si:
+    var: P3_7_Acúfenos
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_P3_7_VERTIGO_EN_P3_6
+  descripcion: 'Síntoma Vértigo marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Vértigo
+  aplica_si:
+    var: P3_7_Vértigo
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_P3_7_OTALGIA_EN_P3_6
+  descripcion: 'Síntoma Otalgia marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Otalgia
+  aplica_si:
+    var: P3_7_Otalgia
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_P3_7_OTITIS_EN_P3_6
+  descripcion: 'Síntoma Otitis marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Otitis
+  aplica_si:
+    var: P3_7_Otitis
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_P3_7_OTORREA_EN_P3_6
+  descripcion: 'Síntoma Otorrea marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Otorrea
+  aplica_si:
+    var: P3_7_Otorrea
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_P3_7_PRURITO_EN_P3_6
+  descripcion: 'Síntoma Prurito marcado en P3_7: también marcado en P3_6'
+  tipo: condicional
+  variables:
+  - P3_6_Prurito
+  aplica_si:
+    var: P3_7_Prurito
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_7_Acúfenos
+    nota: si se reporta alguno de estos síntomas en la P3_7, en P3_6 debe estar seleccionado
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_ESCUCHA_CANALIZAR
+  descripcion: 'No escucha bien (P3_8 = 2): Encuestado_A_Canalizar = 1 o justificación en observaciones'
+  tipo: condicional
+  variables:
+  - Encuestado_A_Canalizar
+  aplica_si:
+    var: P3_8_Escucha_Bien
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 1
+    explicacion: 'no escucha bien y no está para canalizar: verificar observaciones'
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_8_Escucha_Bien
+    nota: Encuestado_A_Canalizar debe estar en 1 o tener la observación si no se canaliza
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_OIDO_NO
+  descripcion: 'Si P3_9_Mejor_Algun_Oído = 2: P3_10_Cual_Oído en 999 (salto)'
+  tipo: condicional
+  variables: &id029
+  - P3_10_Cual_Oído
+  aplica_si:
+    var: P3_9_Mejor_Algun_Oído
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_10_Cual_Oído
+    nota: puede presentar 999 cuando P3_9_Mejor_Algun_Oído es 2
+  - doc: DA
+    ubicacion: fila 167
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_OIDO_SI
+  descripcion: 'Si P3_9_Mejor_Algun_Oído = 1: P3_10_Cual_Oído diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id029
+  aplica_si:
+    var: P3_9_Mejor_Algun_Oído
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_10_Cual_Oído
+  - doc: DA
+    ubicacion: fila 167
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_OIDO_DOMINIO
+  descripcion: 'Cuál oído: derecho, izquierdo o 999'
+  tipo: dominio
+  variables:
+  - P3_10_Cual_Oído
+  parametros:
+    valores:
+    - Oído derecho
+    - Oído izquierdo
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P3_10_Cual_Oído
+  - doc: DA
+    ubicacion: fila 167
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_HABITO_AUDIFONOS_NO
+  descripcion: 'Si Habito_Audifonos = 2: Frecuencia_Audifonos en 999 (salto)'
+  tipo: condicional
+  variables: &id030
+  - Frecuencia_Audifonos
+  aplica_si:
+    var: Habito_Audifonos
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Audifonos
+    nota: puede presentar 999 cuando Habito_Audifonos es 2
+  - doc: DA
+    ubicacion: fila 169
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_HABITO_AUDIFONOS_SI
+  descripcion: 'Si Habito_Audifonos = 1: Frecuencia_Audifonos diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id030
+  aplica_si:
+    var: Habito_Audifonos
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Audifonos
+  - doc: DA
+    ubicacion: fila 169
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_HABITO_MOTOCICLETA_NO
+  descripcion: 'Si Habito_Motocicleta = 2: Frecuencia_Motocicleta en 999 (salto)'
+  tipo: condicional
+  variables: &id031
+  - Frecuencia_Motocicleta
+  aplica_si:
+    var: Habito_Motocicleta
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Motocicleta
+    nota: puede presentar 999 cuando Habito_Motocicleta es 2
+  - doc: DA
+    ubicacion: fila 171
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_HABITO_MOTOCICLETA_SI
+  descripcion: 'Si Habito_Motocicleta = 1: Frecuencia_Motocicleta diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id031
+  aplica_si:
+    var: Habito_Motocicleta
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Motocicleta
+  - doc: DA
+    ubicacion: fila 171
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_HABITO_DISCOTECA_NO
+  descripcion: 'Si Habito_Discoteca = 2: Frecuencia_Discoteca en 999 (salto)'
+  tipo: condicional
+  variables: &id032
+  - Frecuencia_Discoteca
+  aplica_si:
+    var: Habito_Discoteca
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Discoteca
+    nota: puede presentar 999 cuando Habito_Discoteca es 2
+  - doc: DA
+    ubicacion: fila 173
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_HABITO_DISCOTECA_SI
+  descripcion: 'Si Habito_Discoteca = 1: Frecuencia_Discoteca diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id032
+  aplica_si:
+    var: Habito_Discoteca
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Discoteca
+  - doc: DA
+    ubicacion: fila 173
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_HABITO_TEJO_NO
+  descripcion: 'Si Habito_Tejo = 2: Frecuencia_Tejo en 999 (salto)'
+  tipo: condicional
+  variables: &id033
+  - Frecuencia_Tejo
+  aplica_si:
+    var: Habito_Tejo
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Tejo
+    nota: puede presentar 999 cuando Habito_Tejo es 2
+  - doc: DA
+    ubicacion: fila 175
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_HABITO_TEJO_SI
+  descripcion: 'Si Habito_Tejo = 1: Frecuencia_Tejo diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id033
+  aplica_si:
+    var: Habito_Tejo
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Tejo
+  - doc: DA
+    ubicacion: fila 175
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_HABITO_POLIGONO_NO
+  descripcion: 'Si Habito_Poligono = 2: Frecuencia_Poligono en 999 (salto)'
+  tipo: condicional
+  variables: &id034
+  - Frecuencia_Poligono
+  aplica_si:
+    var: Habito_Poligono
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Poligono
+    nota: puede presentar 999 cuando Habito_Poligono es 2
+  - doc: DA
+    ubicacion: fila 177
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_HABITO_POLIGONO_SI
+  descripcion: 'Si Habito_Poligono = 1: Frecuencia_Poligono diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id034
+  aplica_si:
+    var: Habito_Poligono
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Poligono
+  - doc: DA
+    ubicacion: fila 177
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_HABITO_FREC_DOMINIO
+  descripcion: 'Frecuencia del hábito: Siempre, A veces, Rara vez o 999'
+  tipo: dominio
+  variables:
+  - Frecuencia_Audifonos
+  - Frecuencia_Motocicleta
+  - Frecuencia_Discoteca
+  - Frecuencia_Tejo
+  - Frecuencia_Poligono
+  parametros:
+    valores:
+    - Siempre
+    - A veces
+    - Rara vez
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable Frecuencia_Audifonos
+  - doc: DA
+    ubicacion: fila 169
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_SERVICIO_MILITAR_DOMINIO
+  descripcion: 'Servicio militar: 1 o 2 (9 solo como alerta)'
+  tipo: dominio
+  variables:
+  - P4_1_Servicio_Militar
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 9
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_1_Servicio_Militar
+  - doc: DA
+    ubicacion: fila 178
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_SERVICIO_MILITAR_9
+  descripcion: 'Servicio militar: la guía no admite 9 (N/A)'
+  tipo: condicional
+  estado: provisional
+  variables:
+  - P4_1_Servicio_Militar
+  aplica_si:
+    var: P4_1_Servicio_Militar
+    en:
+    - 9
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - 9
+    esperado: 1 o 2
+    explicacion: 9 (N/A) en servicio militar
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_1_Servicio_Militar
+    nota: no deben existir 999 o 9 (N/A)
+  - doc: DA
+    ubicacion: fila 178
+  - doc: DR
+    ubicacion: Preguntas, P-10
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_FUMA_NO
+  descripcion: 'Si P4_2_Fuma = 2: P4_2_Cuantos_Cigarrillos, P4_2_Tiempo_Fuma, P4_2_Periodo_Fuma en 999 (salto)'
+  tipo: condicional
+  variables: &id035
+  - P4_2_Cuantos_Cigarrillos
+  - P4_2_Tiempo_Fuma
+  - P4_2_Periodo_Fuma
+  aplica_si:
+    var: P4_2_Fuma
+    en:
+    - 2
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_2_Cuantos_Cigarrillos
+    nota: puede presentar 999 cuando P4_2_Fuma es 2
+  - doc: DA
+    ubicacion: fila 180
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: RA_FUMA_SI
+  descripcion: 'Si P4_2_Fuma = 1: P4_2_Cuantos_Cigarrillos, P4_2_Tiempo_Fuma, P4_2_Periodo_Fuma diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id035
+  aplica_si:
+    var: P4_2_Fuma
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_2_Cuantos_Cigarrillos
+  - doc: DA
+    ubicacion: fila 180
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: RA_PERIODO_FUMA_DOMINIO
+  descripcion: 'Periodo de consumo: años, meses o 999'
+  tipo: dominio
+  variables:
+  - P4_2_Periodo_Fuma
+  parametros:
+    valores:
+    - Año(s)
+    - Mes(es)
+    - Años
+    - Meses
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_2_Periodo_Fuma
+  - doc: DA
+    ubicacion: fila 182
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_TIEMPO_FUMA_EDAD
+  descripcion: El tiempo fumando en años no supera la edad
+  tipo: comparacion
+  aplica_si:
+    var: P4_2_Periodo_Fuma
+    en:
+    - Año(s)
+    - Años
+  parametros:
+    izquierda:
+      var: P4_2_Tiempo_Fuma
+    operador: <=
+    derecha:
+      var: Edad
+    especiales:
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_2_Tiempo_Fuma
+    nota: que el tiempo reportado de fumar no supere la edad
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_TABACO_REVISION
+  descripcion: 'Fuma, usa vapeadores o consume sustancias: verificar recomendaciones en observaciones'
+  tipo: revision
+  estado: revision_humana
+  variables:
+  - P4_2_Fuma
+  - P42_1_Uso_SEAN_SSSN
+  - P4_3_Sustancias_Psicoactivas
+  - Observaciones
+  aplica_si:
+    alguna:
+    - var: P4_2_Fuma
+      en:
+      - 1
+    - var: P42_1_Uso_SEAN_SSSN
+      en:
+      - 1
+    - var: P4_3_Sustancias_Psicoactivas
+      en:
+      - 1
+  parametros:
+    solicitud: Verificar que observaciones registre las recomendaciones sobre el consumo.
+  severidad: revision
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_2_Fuma
+    nota: en observaciones se deben dejar recomendaciones para desestimular el consumo
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_PERIODO_EXPOSICION_DOMINIO
+  descripcion: 'Periodo de exposición laboral: años o meses'
+  tipo: dominio
+  variables:
+  - P4_5_Periodo_Exposicion
+  parametros:
+    valores:
+    - Año(s)
+    - Mes(es)
+    - Años
+    - Meses
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_5_Periodo_Exposicion
+    nota: 9999 indica ausencia de información o error de digitación
+  - doc: DA
+    ubicacion: fila 188
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_TIEMPO_EXPOSICION_EDAD
+  descripcion: El tiempo de exposición laboral en años no supera la edad
+  tipo: comparacion
+  aplica_si:
+    var: P4_5_Periodo_Exposicion
+    en:
+    - Año(s)
+    - Años
+  parametros:
+    izquierda:
+      var: P4_5_Tiempo_Exposicion
+    operador: <=
+    derecha:
+      var: Edad
+    especiales:
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_5_Tiempo_Exposicion
+    nota: debe ser concordante con la edad
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: RA_ACTIVIDAD_LABORAL_ESPECIFICA
+  descripcion: La actividad laboral indica la labor (no 'empleado', 'independiente' o 'contratista')
+  tipo: condicional
+  variables:
+  - P4_4_Actividad_Laboral
+  aplica_si:
+    var: P4_4_Actividad_Laboral
+    vacio: false
+  parametros:
+    entonces_cada:
+      negar:
+        patron: (?i)\s*(empleado|empleada|independiente|contratista|trabajador|trabajadora|999)\s*
+    esperado: labor concreta
+    explicacion: actividad laboral genérica o 999
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base percepción del ruido, variable P4_4_Actividad_Laboral
+  accion: Verificar contra el formato físico y corregir en el aplicativo.

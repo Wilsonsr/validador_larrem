@@ -8,7 +8,7 @@ Repositorio: <https://github.com/wilsonsr/validador_larrem> · Descargas: <https
 
 | Qué | Dónde | Formato | Cuándo sube |
 |---|---|---|---|
-| Versión del validador (la que se publica) | `version_configuracion` en `configuracion/aire/tematica.yaml` | `año.mes.número` (2026.11.2, 2026.12.1…) | En **cada** publicación, aunque solo cambie la interfaz o la documentación |
+| Versión del validador (la que se publica) | `version_configuracion` en `configuracion/<temática>/tematica.yaml` (la de la temática que cambió) | `año.mes.número` (2026.11.2, 2026.12.1…) | En **cada** publicación, aunque solo cambie la interfaz o la documentación |
 | Versión del motor | `VERSION_MOTOR` en `src/larrem/__init__.py` | `mayor.menor.corrección` (1.1.0) | Cuando cambia el código de `src/larrem/`: corrección → 1.1.1; función nueva → 1.2.0; cambio que rompe configuraciones anteriores → 2.0.0 |
 | Versión de cada regla | campo `version` de la regla | entero | Cuando cambia el criterio de esa regla |
 
@@ -84,7 +84,9 @@ configuracion/ruido/
 └── reglas/*.yaml          reglas
 ```
 
-Pasos: (1) reunir los documentos fuente de la temática (guía, instructivo, diccionario); (2) generar el catálogo de variables con `herramientas/generar_catalogo_variables.py`; (3) escribir las reglas citando las fuentes; (4) agregar pruebas; (5) agregar el selector de temática en la aplicación (cambio pequeño en `app.py` y `cargar_configuracion`, que hoy carga `aire`). Cada temática conserva su propia versión, de modo que un cambio en ruido no altera las reglas de aire.
+Pasos: (1) reunir los documentos fuente de la temática (guía, instructivo, diccionario) y hacer un diagnóstico de las bases, con las preguntas para el equipo; (2) generar el catálogo de variables con `herramientas/generar_catalogo_variables.py`; (3) escribir las reglas citando las fuentes y registrar las preguntas en `decisiones_pendientes.yaml`; (4) agregar pruebas (como `tests/test_ruido.py`); (5) generar bases sintéticas con `herramientas/generar_demo_sintetica.py --tematica <temática>`; (6) agregar el icono y la descripción en `PRESENTACION` de `app.py`. La aplicación muestra en el selector toda carpeta de `configuracion/` que tenga `tematica.yaml`. Cada temática conserva su propia versión, de modo que un cambio en ruido no altera las reglas de aire.
+
+Ruido se agregó así en la versión 2026.12.1 (ver `CHANGELOG.md`).
 
 ## 8. Continuidad
 

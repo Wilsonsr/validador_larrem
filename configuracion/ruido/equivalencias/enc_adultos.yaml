@@ -1,0 +1,10 @@
+# Nombres alternativos aceptados para columnas de Encuesta de ruido – adultos (nombre de la base o del diccionario).
+Fecha_Encuesta: [Fecha_encuesta]
+Nombre_Encuestado: [Nombre_encuestado]
+Tipo_Documento: [Tipo_documento]
+Ocupación: [Ocupacion]
+Fecha_Nacimiento: [Fecha_nacimiento]
+Grupo_Etnico: [Grupo_etnico]
+Telefono: [Teléfono]
+Hay_Negocio: [Hay_negocio]
+Cual_Negocio: [Cual_negocio]

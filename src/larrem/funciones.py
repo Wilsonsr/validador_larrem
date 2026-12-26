@@ -6,6 +6,7 @@ argumentos son nombres de variables. No hay evaluación de texto libre.
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 from typing import Iterator
 
@@ -315,6 +316,139 @@ def suma_edad_tabaco(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> Iter
                             f"suma = {ce.texto}", "la edad de inicio más el tiempo fumando no coincide con la edad actual")
 
 
+# --------------------------------------------------------------------------- temática ruido
+
+def _mapear(c, mapa: dict[str, float]) -> float | None:
+    """Puntaje de una respuesta: número directo o texto que empieza por una clave del mapa (sin tildes ni mayúsculas)."""
+    if c is None or c.vacia:
+        return None
+    if not mapa:
+        return c.numero
+    t = clave_texto(c.texto)
+    for k, v in mapa.items():
+        if t.startswith(clave_texto(k)):
+            return float(v)
+    return None
+
+
+def suma_puntajes(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> Iterator[Resultado]:
+    """El puntaje total (destino) es la suma de los ítems; con `mapa`, cada respuesta en texto se convierte a puntos."""
+    a, op = r.parametros["args"], r.parametros.get("opciones", {})
+    mapa, items, destino = op.get("mapa") or {}, a["items"], a["destino"]
+    for reg in regs:
+        ok, m = _aplica(r, reg)
+        if ok is None:
+            yield Resultado(reg, destino, NO_EVALUABLE, motivo=f"condición no evaluable: {m}")
+            continue
+        if not ok:
+            yield Resultado(reg, destino, NO_APLICA)
+            continue
+        if any(v not in reg.valores for v in items + [destino]):
+            yield Resultado(reg, destino, NO_EVALUABLE, motivo="columna ausente")
+            continue
+        cd = reg.valores[destino]
+        if cd.vacia:
+            yield Resultado(reg, destino, NO_EVALUABLE, motivo="puntaje sin calificar")
+            continue
+        pts = [_mapear(reg.valores[v], mapa) for v in items]
+        if any(x is None for x in pts) or cd.numero is None:
+            faltan = ", ".join(v for v, x in zip(items, pts) if x is None)
+            yield Resultado(reg, destino, NO_EVALUABLE, cd.texto, motivo=f"ítems sin puntaje interpretable: {faltan or destino}")
+            continue
+        total = sum(pts)
+        if abs(total - cd.numero) < 1e-9:
+            yield Resultado(reg, destino, CUMPLE)
+        else:
+            yield Resultado(reg, destino, INCUMPLE, f"{destino}={cd.texto}", f"{total:g} (suma de {len(items)} ítems)",
+                            r.parametros.get("explicacion", "el puntaje registrado no coincide con la suma de los ítems"))
+
+
+def puntaje_por_respuesta(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> Iterator[Resultado]:
+    """Cada componente coincide con el puntaje que la tabla del instructivo asigna a su respuesta (directa o invertida)."""
+    a, op = r.parametros["args"], r.parametros.get("opciones", {})
+    directo, invertidos = op["mapa"], set(op.get("invertidos", []))
+    maximo = max(directo.values()) + min(directo.values())
+    for reg in regs:
+        for k, (resp, comp) in enumerate(a["pares"], start=1):
+            if resp not in reg.valores or comp not in reg.valores:
+                yield Resultado(reg, comp, NO_EVALUABLE, motivo="columna ausente")
+                continue
+            cc = reg.valores[comp]
+            if cc.vacia:
+                yield Resultado(reg, comp, NO_EVALUABLE, motivo="puntaje sin calificar")
+                continue
+            base = _mapear(reg.valores[resp], directo)
+            if base is None or cc.numero is None:
+                yield Resultado(reg, comp, NO_EVALUABLE, f"{resp}={_t(reg.valores[resp])}", motivo="respuesta fuera de la tabla")
+                continue
+            esperado = maximo - base if k in invertidos else base
+            if cc.numero == esperado:
+                yield Resultado(reg, comp, CUMPLE)
+            else:
+                yield Resultado(reg, comp, INCUMPLE, f"{resp}={reg.valores[resp].texto}; {comp}={cc.texto}",
+                                f"{esperado:g}" + (" (pregunta de puntaje invertido)" if k in invertidos else ""),
+                                "el componente no corresponde a la respuesta según la tabla de calificación")
+
+
+def _t(c) -> str:
+    return c.texto if c is not None and not c.vacia else "(vacío)"
+
+
+def conteo_minimo(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> Iterator[Resultado]:
+    """destino = si cuando al menos `umbral` opciones valen si; si no, destino = no (p. ej. síndrome con 3 o más síntomas)."""
+    a, op = r.parametros["args"], r.parametros.get("opciones", {})
+    opciones, destino = a["opciones"], a["destino"]
+    si, no, umbral = clave_valor_config(op.get("si", 1)), clave_valor_config(op.get("no", 2)), int(op.get("umbral", 3))
+    for reg in regs:
+        if any(v not in reg.valores for v in opciones + [destino]):
+            yield Resultado(reg, destino, NO_EVALUABLE, motivo="columna ausente")
+            continue
+        cods = [codigo(reg.valores[v]) for v in opciones]
+        if any(c not in (si, no) for c in cods) or codigo(reg.valores[destino]) not in (si, no):
+            yield Resultado(reg, destino, NO_EVALUABLE, motivo="respuestas fuera de 1/2")
+            continue
+        n = sum(c == si for c in cods)
+        esperado = si if n >= umbral else no
+        if codigo(reg.valores[destino]) == esperado:
+            yield Resultado(reg, destino, CUMPLE)
+        else:
+            yield Resultado(reg, destino, INCUMPLE, f"{destino}={reg.valores[destino].texto}; {n} opciones afirmativas",
+                            f"{destino}={esperado}", f"debe ser {si} con {umbral} o más opciones afirmativas")
+
+
+def _hora(c) -> float | None:
+    if c is None or c.vacia:
+        return None
+    m = re.fullmatch(r"(\d{1,2})(?::(\d{2}))?(?::\d{2})?", c.texto.strip())
+    if not m:
+        return None
+    h, mi = int(m.group(1)), int(m.group(2) or 0)
+    if h > 24 or mi > 59:
+        return None
+    return (h % 24) + mi / 60
+
+
+def horas_en_cama(r: Regla, regs: list[RegistroDatos], ctx: Contexto) -> Iterator[Resultado]:
+    """Las horas dormidas no superan el tiempo en cama (de la hora de acostarse a la de despertar, en reloj de 24 h)."""
+    a = r.parametros["args"]
+    tolerancia = float(r.parametros.get("opciones", {}).get("tolerancia_horas", 0.5))
+    v = a["horas"]
+    for reg in regs:
+        if any(x not in reg.valores for x in (a["acostar"], a["despertar"], v)):
+            yield Resultado(reg, v, NO_EVALUABLE, motivo="columna ausente")
+            continue
+        h1, h2, hd = _hora(reg.valores[a["acostar"]]), _hora(reg.valores[a["despertar"]]), reg.valores[v].numero
+        if h1 is None or h2 is None or hd is None:
+            yield Resultado(reg, v, NO_EVALUABLE, motivo="hora u horas no interpretables (formato HH:MM)")
+            continue
+        cama = (h2 - h1) % 24
+        if hd <= cama + tolerancia:
+            yield Resultado(reg, v, CUMPLE)
+        else:
+            yield Resultado(reg, v, INCUMPLE, f"{v}={reg.valores[v].texto}; en cama de {reg.valores[a['acostar']].texto} a {reg.valores[a['despertar']].texto} ({cama:g} h)",
+                            f"{v} ≤ {cama:g} h", "las horas de sueño superan el tiempo en cama")
+
+
 REGISTRO_FUNCIONES = {
     "edad_calculada": edad_calculada,
     "edad_poblacion": edad_poblacion,
@@ -324,4 +458,8 @@ REGISTRO_FUNCIONES = {
     "meses_hasta_edad": meses_hasta_edad,
     "tabaquismo_pesado": tabaquismo_pesado,
     "suma_edad_tabaco": suma_edad_tabaco,
+    "suma_puntajes": suma_puntajes,
+    "puntaje_por_respuesta": puntaje_por_respuesta,
+    "conteo_minimo": conteo_minimo,
+    "horas_en_cama": horas_en_cama,
 }

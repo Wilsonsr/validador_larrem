@@ -1,0 +1,883 @@
+# Catálogo de variables Encuesta de ruido – adolescentes. Generado a partir del encabezado de la base y del diccionario DE; revisado a mano.
+variables:
+- nombre: ID_SIVIGILA
+  etiqueta: código determinado por SDS
+  tipo: identificador
+  requerido: captura
+  fuente_diccionario: DE fila 3
+- nombre: No_Acta
+  etiqueta: Código determinado por SISS
+  tipo: identificador
+  requerido: captura
+  fuente_diccionario: DE fila 4
+- nombre: Subred
+  etiqueta: Nombre de la SISS
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 5
+- nombre: Fecha_Encuesta
+  etiqueta: Fecha de la intervención
+  tipo: fecha
+  requerido: captura
+  fuente_diccionario: DE fila 6
+- nombre: Encuestador
+  etiqueta: Persona que realiza la encuesta
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 7
+- nombre: Supervisor
+  etiqueta: Líder Operativo /epidemiólogo
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 8
+- nombre: Nombre_Estudiante
+  etiqueta: Nombre del adolescente encuestado
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 9
+- nombre: Tipo_Documento
+  etiqueta: Tipo de identificación
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 10
+- nombre: Identificación
+  etiqueta: Número de identificación
+  tipo: identificador
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 11
+- nombre: Sexo
+  etiqueta: sexo del encuestado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 12
+- nombre: Fecha_Nacimiento
+  etiqueta: Fecha de nacimiento del encuestado formato
+  tipo: fecha
+  requerido: captura
+  fuente_diccionario: DE fila 13
+- nombre: Edad
+  etiqueta: Edad del encuestado
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 14
+- nombre: Grupo_Etnico
+  etiqueta: Grupo étnico del encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 15
+- nombre: PE_Desmovilizado
+  etiqueta: Desmovilizado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 16
+- nombre: PE_Desplazado
+  etiqueta: Desplazado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 17
+- nombre: PE_Discapacitado
+  etiqueta: Discapacitado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 18
+- nombre: PE_Migrante
+  etiqueta: Migrante
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 19
+- nombre: PE_Ninguno
+  etiqueta: No es parte de una población especial
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 20
+- nombre: Pais_Procedencia
+  etiqueta: País donde nació encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 21
+- nombre: Correo_Electronico
+  etiqueta: Corre electronico
+  tipo: contacto
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 22
+- nombre: Afiliación_SGSS
+  etiqueta: Afiliación del encuestado al SGSS
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 23
+- nombre: EAPB
+  etiqueta: EAPB del encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 24
+- nombre: Otra_EAPB
+  tipo: texto_libre
+  requerido: 'no'
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: P1_1_Asiste_Colegio
+  etiqueta: Asistencia a la institución educativa
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 25
+- nombre: P1_2_Institución_Educativa
+  etiqueta: Nombre de la institución educativa
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 26
+- nombre: P1_2_Dirección_Institución
+  etiqueta: Nomenclatura de la institución
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 27
+- nombre: P1_2_Localidad_Institución
+  etiqueta: Localidad de la institución
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 28
+- nombre: P1_2_Num_UPZ_Institución
+  etiqueta: UPZ de institución
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 29
+- nombre: P1_2_UPZ_Institución
+  etiqueta: UPZ de residencia de la institución
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 30
+- nombre: P1_2_Barrio_Institución
+  etiqueta: Barrio de residencia de la institución
+  tipo: texto_libre
+  requerido: 'no'
+  fuente_diccionario: DE fila 31
+- nombre: P1_2_Otro_Barrio_Institución
+  tipo: texto_libre
+  requerido: 'no'
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: P1_3_Años_Colegio
+  etiqueta: Número de años que lleva el encuestado es esa institución.
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 35
+- nombre: P1_4_Actividad_Laboral
+  etiqueta: Actividad laboral del encuestado
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 36
+- nombre: P1_4_Cual_Actividad
+  etiqueta: Actividad laboral realizada por el encuestado
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 37
+- nombre: Zona_Urbana
+  etiqueta: zona de ubicación de la unidad habitacional
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 38
+- nombre: Dirección
+  etiqueta: Nomenclatura de la unidad habitacional
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 39
+- nombre: Localidad
+  etiqueta: Localidad de residencia del encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 40
+- nombre: N_UPZ
+  etiqueta: UPZ de residencia del encuestado
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 41
+- nombre: Nombre_UPZ
+  etiqueta: UPZ de residencia del encuestado
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 42
+- nombre: Barrio
+  etiqueta: Barrio de residencia de encuestado
+  tipo: texto_libre
+  requerido: 'no'
+  fuente_diccionario: DE fila 43
+- nombre: Otro_Barrio
+  tipo: texto_libre
+  requerido: 'no'
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: Estrato
+  etiqueta: Estrato de residencia de encuestado
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 44
+- nombre: Telefono
+  etiqueta: Número de registro telefónico
+  tipo: contacto
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 45
+- nombre: Celular
+  etiqueta: Número de celular
+  tipo: contacto
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 46
+- nombre: Tipo_UH
+  etiqueta: Tipo de unidad donde reside el encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 47
+- nombre: Hay_Negocio
+  etiqueta: Unidad habitacional con negocio
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 56
+- nombre: Cual_Negocio
+  etiqueta: Tipo de negocio en la unidad habitacional
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 57
+- nombre: Tiempo_Residencia
+  etiqueta: Tiempo de residencia en la unidad habitacional
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 58
+- nombre: Periodo_Residencia
+  etiqueta: periodo de residencia en la unidad habitacional
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 59
+- nombre: Horas_Permanencia
+  etiqueta: horas permanece el encuestado en unidad habitacional
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 60
+- nombre: P2_1_Ruido_Colegio
+  etiqueta: Percibe ruido en la institución educativa
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 61
+- nombre: P2_1_Frecuencia_Ruido_Colegio
+  etiqueta: Frecuencia de la percepción de ruido
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 62
+- nombre: P2_1_Ruido_Vivienda
+  etiqueta: Percibe ruido en la vivienda
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 63
+- nombre: P2_1_Frec_Ruido_Vivienda
+  etiqueta: Frecuencia de la percepción de ruido
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 64
+- nombre: P2_1_Ruido_Otro
+  etiqueta: Percibe ruido en otro lugar
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 65
+- nombre: P2_1_Frecuencia_Ruido_Otro
+  etiqueta: Frecuencia de la percepción de ruido
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 66
+- nombre: P2_1_Cual_Otro
+  etiqueta: Lugar de percepción de ruido
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 67
+- nombre: P2_2_Actividades_Industriales
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 68
+- nombre: P2_2_Act_Industriales_Valor
+  etiqueta: Valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 69
+- nombre: P2_2_Discotecas_Bares
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 70
+- nombre: P2_2_Discotecas_Valor
+  etiqueta: valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 71
+- nombre: P2_2_Trafico_Aereo
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 72
+- nombre: P2_2_Trafico_Aereo_Valor
+  etiqueta: valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 73
+- nombre: P2_2_Trafico_Terrestre
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 74
+- nombre: P2_2_Trafico_Terrestre_Valor
+  etiqueta: valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 75
+- nombre: P2_2_Iglesias
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 76
+- nombre: P2_2_Iglesias_Valor
+  etiqueta: valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 77
+- nombre: P2_2_Pregoneo
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 78
+- nombre: P2_2_Pregoneo_Valor
+  etiqueta: valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 79
+- nombre: P2_2_Comercio
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 80
+- nombre: P2_2_Comercio_Valor
+  etiqueta: valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 81
+- nombre: P2_2_Instituciones_Educativas
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 82
+- nombre: P2_2_Inst_Educativas_Valor
+  etiqueta: valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 83
+- nombre: P2_2_Entorno_Habitacional
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 84
+- nombre: P2_2_Ent_Habitacional_Valor
+  etiqueta: valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 85
+- nombre: P2_2_Espacio_Público
+  etiqueta: Fuente externa de ruido que genera molestia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 86
+- nombre: P2_2_Espacio_Público_Valor
+  etiqueta: valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 87
+- nombre: P2_2_Otro
+  etiqueta: Fuente externa de ruido que genera molestia que no está en la lista establecida
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 88
+- nombre: P2_2_Cual_Otro
+  etiqueta: Nombre de la fuente
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 89
+- nombre: P2_2_Valor_Otro
+  etiqueta: Valor de molestia fuente
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 90
+- nombre: P2_3_Actividades_Domesticas
+  etiqueta: Molestia por ruido realizando actividades domesticas
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 91
+- nombre: P2_3_Estudiando
+  etiqueta: Molestia por ruido estudiando
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 92
+- nombre: P2_3_Conversando
+  etiqueta: Molestia por ruido conversando
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 93
+- nombre: P2_3_Trabajando
+  etiqueta: Molestia por ruido trabajando
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 94
+- nombre: P2_3_Descansando
+  etiqueta: Molestia por ruido descansando
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 95
+- nombre: P2_3_Leyendo
+  etiqueta: Molestia por ruido Leyendo
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 96
+- nombre: P2_3_Otro
+  etiqueta: Molestia por ruido en otra actividad
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 97
+- nombre: P2_3_Cual_Otro
+  etiqueta: se define cual es la molestia por ruido en otra actividad
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 98
+- nombre: P2_3_Ninguno
+  etiqueta: No presenta molestia por ruido
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 99
+- nombre: P2_4_Irritabilidad
+  etiqueta: La exposición a ruido produce irritabilidad
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 100
+- nombre: P2_4_Irritabilidad_Frec
+  etiqueta: Frecuencia del síntoma
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 101
+- nombre: P2_4_Ansiedad
+  etiqueta: La exposición a ruido produce ansiedad
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 102
+- nombre: P2_4_Ansiedad_Frec
+  etiqueta: Frecuencia del síntoma
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 103
+- nombre: P2_4_Cefalea
+  etiqueta: La exposición a ruido produce cefalea
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 104
+- nombre: P2_4_Cefalea_Frec
+  etiqueta: Frecuencia del síntoma
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 105
+- nombre: P2_4_Agotamiento_Fisico
+  etiqueta: La exposición a ruido produce Agotamiento físico
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 106
+- nombre: P2_4_Agotamiento_Fisico_Frec
+  etiqueta: Frecuencia del síntoma
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 107
+- nombre: P2_4_Dificultad_Concentracion
+  etiqueta: La exposición a ruido produce dificultad concentración
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 108
+- nombre: P2_4_Dificultad_Concentracion_Frec
+  etiqueta: Frecuencia del síntoma
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 109
+- nombre: P2_4_Insomnio
+  etiqueta: La exposición a ruido produce insomnio
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 110
+- nombre: P2_4_Insomnio_Frec
+  etiqueta: Frecuencia del síntoma
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 111
+- nombre: P2_4_Otros
+  etiqueta: La exposición a ruido produce otro síntoma no consultado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 112
+- nombre: P2_4_Otros_Frec
+  etiqueta: Frecuencia del síntoma
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 113
+- nombre: P2_4_Cual_Otro
+  etiqueta: Síntoma presentado
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 114
+- nombre: Sindrome_Afectación_Ruido
+  etiqueta: síndrome de afectación por exposición ruido
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 115
+- nombre: P2_5_Frecuencia_Dificultad_Dormir
+  etiqueta: Frecuencia de dificultad dormir
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 116
+- nombre: P2_6_Frecuencia_Interrupcion_Sueño
+  etiqueta: Frecuencia de interrupción sueño
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 117
+- nombre: P3_1_Ha_Presentado_Enfermedad
+  etiqueta: Presenta o Presentó enfermedad
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 118
+- nombre: P3_1_Cuál_Enfermedad
+  etiqueta: Nombre de la enfermedad
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 119
+- nombre: P3_1_Tiempo_Enfermedad
+  etiqueta: Tiempo de enfermedad
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 120
+- nombre: P_3_1_Periodo_Enfermedad
+  etiqueta: Periodo enfermedad
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 121
+- nombre: P3_2_Ha_Tomado_Medicamento
+  etiqueta: Toma medicamentos
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 122
+- nombre: P3_2_Cuál_Medicamento
+  etiqueta: Nombre del medicamento
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 123
+- nombre: P3_3_Antituberculosos
+  etiqueta: Tratamiento por más de dos meses de antituberculosos
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 124
+- nombre: P3_3_Furosemida
+  etiqueta: Tratamiento por más de dos meses de furosemida
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 125
+- nombre: P3_3_Aspirinas
+  etiqueta: Tratamiento por más de dos meses de aspirinas
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 126
+- nombre: P3_3_Gentamicina
+  etiqueta: Tratamiento por más de dos meses de gentamicina
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 127
+- nombre: P3_3_Azitromicina
+  etiqueta: Tratamiento por más de dos meses de azitromicina
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 128
+- nombre: P3_3_Cefalexina
+  etiqueta: Tratamiento por más de dos meses de cefalexina
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 129
+- nombre: P3_3_Ibuprofeno
+  etiqueta: Tratamiento por más de dos meses de ibuprofeno
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 130
+- nombre: P3_3_Naproxeno
+  etiqueta: Tratamiento por más de dos meses de naproxeno
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 131
+- nombre: P3_3_Ninguno
+  etiqueta: No consumo de medicamento por más de dos meses
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 132
+- nombre: P3_4_Antituberculosos
+  etiqueta: Tratamiento en el presente año de antituberculosos
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 133
+- nombre: P3_4_Furosemida
+  etiqueta: Tratamiento en el presente año de furosemida
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 134
+- nombre: P3_4_Aspirinas
+  etiqueta: Tratamiento en el presente año de aspirinas
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 135
+- nombre: P3_4_Gentamicina
+  etiqueta: Tratamiento en el presente año de gentamicina
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 136
+- nombre: P3_4_Azitromicina
+  etiqueta: Tratamiento en el presente año de azitromicina
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 137
+- nombre: P3_4_Cefalexina
+  etiqueta: Tratamiento en el presente año de cefalexina
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 138
+- nombre: P3_4_Ibuprofeno
+  etiqueta: Tratamiento en el presente año de ibuprofeno
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 139
+- nombre: P3_4_Naproxeno
+  etiqueta: Tratamiento en el presente año de naproxeno
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 140
+- nombre: P3_4_Ninguno
+  etiqueta: No consumo de medicamento Tratamiento en el presente año
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 141
+- nombre: P3_5_Familiares_Perdida_Auditiva
+  etiqueta: Familiar con pérdida auditiva
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 142
+- nombre: P35_A_Padres
+  etiqueta: Padres con pérdida auditiva
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 143
+- nombre: P35_A_Abuelos
+  etiqueta: Abuelos con pérdida auditiva
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 144
+- nombre: P35_A_Hermanos
+  etiqueta: Hermanos con pérdida auditiva
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 145
+- nombre: P3_6_Acúfenos
+  etiqueta: Presenta o Presentó acúfenos
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 146
+- nombre: P3_6_Vértigo
+  etiqueta: Presenta o Presentó vértigo
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 147
+- nombre: P3_6_Otalgia
+  etiqueta: Presenta o Presentó otalgia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 148
+- nombre: P3_6_Otitis
+  etiqueta: Presenta o Presentó otitis
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 149
+- nombre: P3_6_Otorrea
+  etiqueta: Presenta o Presentó otorrea
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 150
+- nombre: P3_6_Prurito
+  etiqueta: Presenta o Presentó prurito
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 151
+- nombre: P3_6_Ninguno
+  etiqueta: No presenta síntoma
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 152
+- nombre: P3_7_Acúfenos
+  etiqueta: Presenta o Presentó acúfenos
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 153
+- nombre: P3_7_Vértigo
+  etiqueta: Presenta o Presentó vértigo
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 154
+- nombre: P3_7_Otalgia
+  etiqueta: Presenta o Presentó otalgia
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 155
+- nombre: P3_7_Otitis
+  etiqueta: Presenta o Presentó otitis
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 156
+- nombre: P3_7_Otorrea
+  etiqueta: Presenta o Presentó otorrea
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 157
+- nombre: P3_7_Prurito
+  etiqueta: Presenta o Presentó prurito
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 158
+- nombre: P3_7_Ninguno
+  etiqueta: No presenta síntoma
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 159
+- nombre: P3_6_Escucha_Bien
+  etiqueta: Escucha Bien
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 160
+- nombre: P3_7_Mejor_Algun_Oído
+  etiqueta: Escucha mejor por algún oído
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 161
+- nombre: P3_8_Cual_Oído
+  etiqueta: Oído que escucha mejor
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DE fila 162
+- nombre: Habito_Audifonos
+  etiqueta: Uso de audífonos
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 163
+- nombre: Frecuencia_Audifonos
+  etiqueta: Frecuencia del habito
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 164
+- nombre: Habito_Motocicleta
+  etiqueta: Uso de motocicleta
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 165
+- nombre: Frecuencia_Motocicleta
+  etiqueta: Frecuencia del habito
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 166
+- nombre: Habito_Discoteca
+  etiqueta: Asiste a Discoteca
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 167
+- nombre: Frecuencia_Discoteca
+  etiqueta: Frecuencia del habito
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 168
+- nombre: Habito_Tejo
+  etiqueta: Practica de Tejo
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 169
+- nombre: Frecuencia_Tejo
+  etiqueta: Frecuencia del habito
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 170
+- nombre: Habito_Poligono
+  etiqueta: Practica de Polígono
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 171
+- nombre: Frecuencia_Poligono
+  etiqueta: Frecuencia del habito
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 172
+- nombre: P4_1_Fuma
+  etiqueta: Fuma
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 173
+- nombre: P4_1_Cuantos_Cigarrillos
+  etiqueta: Número de cigarrillos
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 174
+- nombre: P4_1_Tiempo_Fuma
+  etiqueta: Tiempo lleva o llevaba fumando
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DE fila 175
+- nombre: P4_1_Periodo_Fuma
+  etiqueta: Periodo que lleva fumando
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DE fila 176
+- nombre: P41_1_Uso_SEAN_SSSN
+  etiqueta: Uso de sistemas electronico de administración de nicotina y sin nicotina o tabaco caliente.
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 178
+- nombre: P4_2_Sustancias_Psicoactivas
+  etiqueta: consumo de sustancias psicoactivas
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 179
+- nombre: Adolescente_A_Canalizar
+  etiqueta: canalización
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DE fila 180
+- nombre: Observaciones
+  etiqueta: Observaciones frente al cuestionario
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 221
+- nombre: Factura_Visita
+  tipo: entero
+  requerido: 'no'
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: Nro_Adicion
+  tipo: entero
+  requerido: 'no'
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: Vigencia
+  tipo: categoria_texto
+  requerido: captura
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: Digitador
+  etiqueta: Nombre del digitador
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DE fila 182

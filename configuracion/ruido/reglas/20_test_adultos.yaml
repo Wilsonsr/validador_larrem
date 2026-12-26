@@ -1,0 +1,1168 @@
+# Reglas de el test de sueño de adultos. Fuentes: GR = guía de bases de ruido, IR = instructivo 15, DA/DE = diccionarios (fila),
+# DR = diagnóstico de ruido (preguntas P-01 a P-26). Generadas a partir de esas fuentes y revisadas a mano.
+poblaciones:
+- test_adultos
+reglas:
+- id: SA_ID_UNICO
+  descripcion: ID_SIVIGILA no se repite dentro del archivo
+  tipo: unicidad
+  variables:
+  - ID_SIVIGILA
+  severidad: bloqueante
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable ID_SIVIGILA
+  - doc: DA
+    ubicacion: fila 3
+  accion: Verificar en SIVIGILA cuál fila corresponde a la encuesta.
+- id: SA_ACTA_UNICA
+  descripcion: No_Acta no se repite dentro del archivo
+  tipo: unicidad
+  variables:
+  - No_Acta
+  severidad: bloqueante
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: cada consecutivo debe ser único
+  accion: Revisar la numeración asignada por la subred.
+- id: SA_ACTA_FORMATO
+  descripcion: 'No_Acta: AR05 + sigla de subred (N, S, E, C) + 6 dígitos, sin espacios'
+  tipo: patron
+  variables:
+  - No_Acta
+  parametros:
+    patron: AR05[NSEC]\d{6}
+    sobre_original: true
+    descripcion_esperado: AR05 + N/S/E/C + 6 dígitos, sin espacios
+    explicacion: el acta no tiene el formato de 11 caracteres o tiene espacios
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: '11 caracteres: sigla de la línea, código del formato, sigla de subred y 6 dígitos'
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable No_Acta
+  accion: Corregir el número de acta en el aplicativo.
+- id: SA_ACTA_SUBRED
+  descripcion: La sigla de subred del acta (posición 5) corresponde a la subred registrada
+  tipo: funcion
+  variables:
+  - No_Acta
+  - Subred
+  parametros:
+    nombre: acta_subred
+    args:
+      acta: No_Acta
+      subred: Subred
+    opciones:
+      posicion: 4
+      siglas:
+        Subred Norte: N
+        Subred Sur: S
+        Subred Centro Oriente: E
+        Subred Sur Occidente: C
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 7
+    nota: sigla de la subred que interviene
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Subred
+  - doc: DR
+    ubicacion: Preguntas, P-02
+    nota: 'se usan las siglas de las bases: E = Centro Oriente, C = Sur Occidente'
+  accion: Verificar la subred que realizó la encuesta y la numeración del acta.
+- id: SA_FECHA_ENCUESTA_VALIDA
+  descripcion: La fecha de encuesta es una fecha interpretable
+  tipo: fecha_valida
+  variables:
+  - Fecha_Encuesta
+  parametros:
+    min: '2019-01-01'
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Fecha_Encuesta
+  - doc: DA
+    ubicacion: fila 6
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_FECHA_NACIMIENTO_VALIDA
+  descripcion: La fecha de nacimiento es una fecha interpretable
+  tipo: fecha_valida
+  variables:
+  - Fecha_Nacimiento
+  parametros:
+    min: '1900-01-01'
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Fecha_Nacimiento
+    nota: no deben existir espacios en blanco ni 999
+  - doc: DA
+    ubicacion: fila 14
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_FECHAS_ORDEN
+  descripcion: La fecha de nacimiento no es posterior a la fecha de encuesta
+  tipo: funcion
+  variables:
+  - Fecha_Nacimiento
+  - Fecha_Encuesta
+  parametros:
+    nombre: orden_fechas
+    args:
+      anterior: Fecha_Nacimiento
+      posterior: Fecha_Encuesta
+  severidad: error
+  fuentes:
+  - doc: DA
+    ubicacion: fila 15
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_PERIODO
+  descripcion: La fecha de encuesta está dentro del periodo esperado de la entrega
+  tipo: periodo
+  variables:
+  - Fecha_Encuesta
+  severidad: error
+  especiales: El periodo lo indica el usuario en cada ejecución.
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Fecha_Encuesta
+    nota: filtrar la fecha de encuesta con el mes que se valida
+  accion: Confirmar si el registro pertenece a otro corte o si la fecha está mal digitada.
+- id: SA_AMBITO_SUBRED
+  descripcion: La subred está dentro del ámbito indicado para la revisión
+  tipo: ambito
+  variables:
+  - Subred
+  parametros:
+    ambito: subred
+  severidad: alerta
+  especiales: Si el usuario no selecciona subredes, no aplica.
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Encuestador
+    nota: para la revisión a nivel local filtrar por subred
+  accion: Confirmar el alcance de la entrega; no eliminar registros por este motivo.
+- id: SA_SUBRED_DOMINIO
+  descripcion: Subred dentro del catálogo de subredes integradas
+  tipo: dominio
+  variables:
+  - Subred
+  parametros:
+    valores:
+    - Subred Norte
+    - Subred Sur
+    - Subred Centro Oriente
+    - Subred Sur Occidente
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Subred
+  - doc: DA
+    ubicacion: fila 5
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_EDAD_CALCULADA
+  descripcion: La edad coincide con los años cumplidos entre la fecha de nacimiento y la de encuesta
+  tipo: funcion
+  variables:
+  - Edad
+  parametros:
+    nombre: edad_calculada
+    args:
+      nacimiento: Fecha_Nacimiento
+      encuesta: Fecha_Encuesta
+      edad: Edad
+    opciones:
+      unidad: anios
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Edad
+    nota: si bien el SIVIGILA calcula la edad, se aconseja verificarla
+  - doc: DA
+    ubicacion: fila 15
+  accion: Verificar fechas y edad contra el soporte.
+- id: SA_EDAD_POBLACION
+  descripcion: 'Criterio de inclusión: 18 a 64 años a la fecha de encuesta'
+  tipo: funcion
+  variables:
+  - Fecha_Nacimiento
+  parametros:
+    nombre: edad_poblacion
+    args:
+      nacimiento: Fecha_Nacimiento
+      encuesta: Fecha_Encuesta
+      etiqueta: Edad (calculada)
+    opciones:
+      unidad: anios
+      min: 18
+      max: 64
+  severidad: bloqueante
+  fuentes:
+  - doc: IR
+    ubicacion: campo Edad
+    nota: criterio de inclusión de 18 a 64 años
+  - doc: DA
+    ubicacion: fila 15
+  accion: Verificar la fecha de nacimiento.
+- id: SA_SEXO_DOMINIO
+  descripcion: 'Sexo: Hombre, Mujer o Intersexual (o el código 1/2 del diccionario)'
+  tipo: dominio
+  variables:
+  - Sexo
+  parametros:
+    valores:
+    - Hombre
+    - Mujer
+    - Intersexual
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Sexo
+    nota: valor alfabético (hombre-mujer-intersexual); el diccionario lo describe como 1/2 (DP-R01)
+  - doc: DA
+    ubicacion: fila 13
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_TIPO_DOCUMENTO_DOMINIO
+  descripcion: Tipo de documento dentro de las opciones de la población
+  tipo: dominio
+  variables:
+  - Tipo_Documento
+  parametros:
+    valores:
+    - Cédula de Ciudadanía
+    - Cédula de Extranjería
+    - Documento de Extranjería
+    - PPT
+    - PEP
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Tipo_Documento
+    nota: lista según la base y el diccionario (DP-R03)
+  - doc: DA
+    ubicacion: fila 10
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_DOC_EXTRANJERO_PAIS
+  descripcion: 'Documento de extranjería: el país de procedencia no es Colombia'
+  tipo: condicional
+  variables:
+  - Pais_Procedencia
+  aplica_si:
+    var: Tipo_Documento
+    en:
+    - Cédula de Extranjería
+    - Documento de Extranjería
+    - Tarjeta de Extranjería
+    - PPT
+    - PEP
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Colombia
+    esperado: país distinto de Colombia
+    explicacion: documento de extranjería con país de procedencia Colombia
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Tipo_Documento
+    nota: los registros diferentes a CC (DE y CE) corresponden a país diferente a Colombia
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_CC_DIGITOS
+  descripcion: 'Cédula de ciudadanía: solo dígitos, máximo 10'
+  tipo: condicional
+  variables:
+  - Identificación
+  aplica_si:
+    var: Tipo_Documento
+    en:
+    - Cédula de Ciudadanía
+  parametros:
+    entonces_cada:
+      patron: \d{1,10}
+    esperado: hasta 10 dígitos, sin otros caracteres
+    explicacion: la cédula tiene caracteres adicionales o más de 10 dígitos
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Identificación
+    nota: las cédulas de ciudadanía tienen un máximo de 10 dígitos
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_GRUPO_ETNICO_DOMINIO
+  descripcion: Grupo étnico dentro de las opciones
+  tipo: dominio
+  variables:
+  - Grupo_Etnico
+  parametros:
+    valores:
+    - Indígena
+    - ROM
+    - Palenquero
+    - Afrodescendiente
+    - Raizal
+    - Ninguno
+    - Ninguna
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Grupo_Etnico
+  - doc: DA
+    ubicacion: fila 16
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_PE_DOMINIO
+  descripcion: 'Población especial: 1 (Sí) o 2 (No)'
+  tipo: dominio
+  variables:
+  - PE_Desmovilizado
+  - PE_Desplazado
+  - PE_Discapacitado
+  - PE_Migrante
+  - PE_Ninguno
+  parametros:
+    valores:
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable PE_Desmovilizado
+  - doc: DA
+    ubicacion: fila 17
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_PE_NINGUNO
+  descripcion: PE_Ninguno = 1 solo si ninguna población especial está marcada
+  tipo: exclusion_ninguno
+  variables:
+  - PE_Ninguno
+  parametros:
+    opciones:
+    - PE_Desmovilizado
+    - PE_Desplazado
+    - PE_Discapacitado
+    - PE_Migrante
+    ninguno: PE_Ninguno
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable PE_Desmovilizado
+  - doc: DA
+    ubicacion: fila 21
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_PE_REGIMEN
+  descripcion: 'Población especial registrada: régimen subsidiado'
+  tipo: condicional
+  estado: provisional
+  variables:
+  - Afiliación_SGSS
+  aplica_si:
+    alguna:
+    - var: PE_Desmovilizado
+      en:
+      - 1
+    - var: PE_Desplazado
+      en:
+      - 1
+    - var: PE_Discapacitado
+      en:
+      - 1
+    - var: PE_Migrante
+      en:
+      - 1
+  parametros:
+    entonces:
+      var: Afiliación_SGSS
+      en:
+      - Subsidiado (EPSS)
+      - Subsidiado
+    explicacion: población especial sin régimen subsidiado; verificar observaciones
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable PE_Desmovilizado
+    nota: cualquiera de las poblaciones especiales debe pertenecer a régimen subsidiado
+  - doc: DR
+    ubicacion: Preguntas, P-17
+  accion: Revisar observaciones; confirmar la población especial o el régimen.
+- id: SA_MIGRANTE_PAIS
+  descripcion: 'Migrante: el país de procedencia no es Colombia'
+  tipo: condicional
+  variables:
+  - Pais_Procedencia
+  aplica_si:
+    var: PE_Migrante
+    en:
+    - 1
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Colombia
+    esperado: país distinto de Colombia
+    explicacion: migrante con país de procedencia Colombia
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable País_Procedencia
+    nota: debe ser concordante con PE_Migrante
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_ZONA_DOMINIO
+  descripcion: 'Zona: 1 (urbana) o 2 (rural)'
+  tipo: dominio
+  variables:
+  - Zona_Urbana
+  parametros:
+    valores:
+    - 1
+    - 2
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Zona_Urbana
+  - doc: DA
+    ubicacion: fila 24
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_ESTRATO_DOMINIO
+  descripcion: Estrato de 1 a 6
+  tipo: dominio
+  variables:
+  - Estrato
+  parametros:
+    valores:
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Estrato
+  - doc: DA
+    ubicacion: fila 30
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_BARRIO_REQUERIDO
+  descripcion: Barrio diligenciado; puede ir vacío si Otro_Barrio tiene dato
+  tipo: requerido
+  variables:
+  - Barrio
+  parametros:
+    alternativa:
+      Barrio: Otro_Barrio
+  severidad: error
+  especiales: Si la base no trae Otro_Barrio, el barrio vacío se marca como error.
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Barrio
+    nota: puede presentar espacio en blanco si otro_barrio cuenta con valor alfabético
+  accion: Completar el barrio o el otro barrio desde el formato físico.
+- id: SA_AFILIACION_DOMINIO
+  descripcion: Afiliación al SGSS dentro de las opciones
+  tipo: dominio
+  variables:
+  - Afiliación_SGSS
+  parametros:
+    valores:
+    - Contributivo (EPS)
+    - Subsidiado (EPSS)
+    - Régimen excepcional
+    - Ninguno
+    - Ninguna
+    - Contributivo
+    - Subsidiado
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Afiliación_SGSS
+  - doc: DA
+    ubicacion: fila 33
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_AFILIACION_NINGUNO_REVISION
+  descripcion: 'Sin afiliación: debe constar en observaciones la orientación o canalización'
+  tipo: revision
+  estado: revision_humana
+  variables:
+  - Afiliación_SGSS
+  - Observaciones
+  aplica_si:
+    var: Afiliación_SGSS
+    en:
+    - Ninguno
+    - Ninguna
+  parametros:
+    solicitud: Verificar que observaciones registre la información de afiliación o la canalización.
+  severidad: revision
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Afiliación_SGSS
+    nota: si la respuesta es NINGUNO debe quedar registrado en observaciones
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_EAPB_OTRA
+  descripcion: 'EAPB = Otro: Otra_EAPB diligenciada'
+  tipo: condicional
+  variables:
+  - Otra_EAPB
+  aplica_si:
+    var: EAPB
+    en:
+    - Otro
+    - Otra
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+    explicacion: EAPB 'Otro' sin nombre en Otra_EAPB
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable EAPB
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Otra_EAPB
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_TELEFONO_FORMATO
+  descripcion: Teléfono fijo de Bogotá (601 + 7 dígitos) o 8888 (no tiene)
+  tipo: patron
+  variables:
+  - Telefono
+  parametros:
+    patron: 601\d{7}
+    permitidos:
+    - 8888
+    descripcion_esperado: 601 + 7 dígitos, o 8888
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Teléfono
+    nota: verifique que el indicativo corresponda a Bogotá; 8888 cuando no tiene
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_CELULAR_FORMATO
+  descripcion: Celular de 10 dígitos o 8888 (no tiene)
+  tipo: patron
+  variables:
+  - Celular
+  parametros:
+    patron: 3\d{9}
+    permitidos:
+    - 8888
+    descripcion_esperado: 10 dígitos que empiezan por 3, o 8888
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Celular
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_CONTACTO_MINIMO
+  descripcion: Al menos un número de contacto (teléfono o celular distinto de 8888)
+  tipo: condicional
+  variables:
+  - Celular
+  aplica_si:
+    var: Telefono
+    en:
+    - 8888
+    - 7777
+    - 9999
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - 8888
+        - 7777
+        - 9999
+    explicacion: sin ningún número de contacto
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Teléfono
+    nota: entre teléfono fijo o celular debe tener como mínimo un número de contacto
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_OBSERVACIONES_REQUERIDO
+  descripcion: El campo de observaciones no está vacío
+  tipo: requerido
+  variables:
+  - Observaciones
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Observaciones
+    nota: todas las encuestas deben tener registradas las recomendaciones
+  accion: Completar desde el formato físico.
+- id: SA_DIRECCION_REPETIDA
+  descripcion: Una dirección no se repite en el archivo, salvo estratos 5 y 6 e inquilinatos (máximo dos)
+  tipo: unicidad
+  variables:
+  - Dirección
+  parametros:
+    maximo_por_grupo: 1
+    excepcion_maximo:
+      si:
+        alguna:
+        - var: Estrato
+          en:
+          - 5
+          - 6
+      maximo: 2
+    explicacion: dirección repetida
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Dirección
+    nota: verificar que no esté duplicada; estratos 5 y 6 pueden tener más de una encuesta
+  accion: 'Candidato a revisión: verificar unidad habitacional y complemento antes de decidir duplicidad.'
+- id: SA_OCUPACION_ESPECIFICA
+  descripcion: La ocupación indica la labor (no 'empleado', 'independiente' o 'contratista')
+  tipo: condicional
+  variables:
+  - Ocupación
+  aplica_si:
+    var: Ocupación
+    vacio: false
+  parametros:
+    entonces_cada:
+      negar:
+        patron: (?i)\s*(empleado|empleada|independiente|contratista|trabajador|trabajadora|999)\s*
+    esperado: labor concreta (por ejemplo, conductor, docente)
+    explicacion: ocupación genérica
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Ocupación
+    nota: que no esté registrado empleado, independiente, contratista ni otro que no indique la labor
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_P1_HORA_FORMATO
+  descripcion: 'P1_Hora_Acostar: hora militar HH:MM (00:00 a 23:59)'
+  tipo: patron
+  variables:
+  - P1_Hora_Acostar
+  parametros:
+    patron: ([01]?\d|2[0-3]):[0-5]\d(:00)?
+    descripcion_esperado: HH:MM entre 00:00 y 23:59
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P1_Hora_Acostar
+    nota: hora militar; a las 12 de la noche es válido 00:00
+  - doc: DA
+    ubicacion: fila 194
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_P3_HORA_FORMATO
+  descripcion: 'P3_Hora_Despertar: hora militar HH:MM (00:00 a 23:59)'
+  tipo: patron
+  variables:
+  - P3_Hora_Despertar
+  parametros:
+    patron: ([01]?\d|2[0-3]):[0-5]\d(:00)?
+    descripcion_esperado: HH:MM entre 00:00 y 23:59
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P3_Hora_Despertar
+    nota: hora militar; a las 12 de la noche es válido 00:00
+  - doc: DA
+    ubicacion: fila 196
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_P2_TIEMPO_RANGO
+  descripcion: 'Minutos para dormirse: entero de 1 o más (0 no es válido)'
+  tipo: rango
+  variables:
+  - P2_Tiempo_Dormir
+  parametros:
+    min: 1
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P2_Tiempo_Dormir
+    nota: el valor mínimo es 1; no es válido 0
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_P4_HORAS_RANGO
+  descripcion: 'Horas dormidas: entero de 1 a 24'
+  tipo: rango
+  variables:
+  - P4_Horas_Dormir
+  parametros:
+    min: 1
+    max: 24
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P4_Horas_Dormir
+    nota: mínimo 1 y número entero
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_P4_HORAS_EN_CAMA
+  descripcion: Las horas dormidas no superan el tiempo entre la hora de acostarse y la de despertar
+  tipo: funcion
+  variables:
+  - P4_Horas_Dormir
+  parametros:
+    nombre: horas_en_cama
+    args:
+      acostar: P1_Hora_Acostar
+      despertar: P3_Hora_Despertar
+      horas: P4_Horas_Dormir
+    opciones:
+      tolerancia_horas: 0.5
+  severidad: alerta
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P4_Horas_Dormir
+    nota: debe coincidir con P1_Hora_Acostar, P2_Tiempo_Dormir y P3_Hora_Despertar
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_FRECUENCIA_DOMINIO
+  descripcion: Frecuencia en el último mes dentro de las cuatro opciones
+  tipo: dominio
+  variables:
+  - P5A_No_Dormir_Primera_Media_Hora
+  - P5B_Despertar_Media_Noche
+  - P5C_Levantarse_Baño
+  - P5D_No_Respirar_Bien
+  - P5E_Toser_Roncar_Ruidosamente
+  - P5F_Sentir_Frio
+  - P5G_Sentir_Calor
+  - P5H_Pesadillas
+  - P5I_Tener_Dolores
+  - P5J_Otras_Razones
+  - P6_Tomado_Medicinas
+  parametros:
+    valores:
+    - Ninguna vez en el último mes
+    - Menos de una vez a la semana
+    - Una o dos veces a la semana
+    - Tres o más veces a la semana
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P5A_No_Dormir_Primera_Media_Hora
+  - doc: DA
+    ubicacion: fila 198
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_P5A_COHERENCIA
+  descripcion: Si tarda más de 30 minutos en dormirse, P5A no puede ser 'Ninguna vez en el último mes'
+  tipo: condicional
+  variables:
+  - P5A_No_Dormir_Primera_Media_Hora
+  aplica_si:
+    var: P2_Tiempo_Dormir
+    cmp: '>'
+    valor: 30
+  parametros:
+    entonces_cada:
+      negar:
+        en:
+        - Ninguna vez en el último mes
+    explicacion: tarda más de 30 minutos pero marca ninguna vez
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P5A_No_Dormir_Primera_Media_Hora
+    nota: si el tiempo registrado es mayor de 30, no es válido elegir Ninguna vez en el último mes
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_P5J_RAZON_NO
+  descripcion: 'Si P5J_Otras_Razones = Ninguna vez en el último mes: Otra_Razon_P5J en 999 (salto)'
+  tipo: condicional
+  variables: &id001
+  - Otra_Razon_P5J
+  aplica_si:
+    var: P5J_Otras_Razones
+    en:
+    - Ninguna vez en el último mes
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - &id002
+    doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Otra_Razon_P5J
+    nota: si P5J es distinta de Ninguna vez se debe encontrar la razón; en Ninguna vez es válido 999
+  - doc: DA
+    ubicacion: fila 208
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: SA_P5J_RAZON_SI
+  descripcion: 'Si P5J_Otras_Razones = [''Menos de una vez a la semana'', ''Una o dos veces a la semana'', ''Tres o más veces a la semana'']: Otra_Razon_P5J diligenciadas
+    (sin 999)'
+  tipo: condicional
+  variables: *id001
+  aplica_si:
+    var: P5J_Otras_Razones
+    en:
+    - Menos de una vez a la semana
+    - Una o dos veces a la semana
+    - Tres o más veces a la semana
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - *id002
+  - doc: DA
+    ubicacion: fila 208
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: SA_P6_MEDICAMENTO_NO
+  descripcion: 'Si P6_Tomado_Medicinas = Ninguna vez en el último mes: P6_Nombre_Medicamento en 999 (salto)'
+  tipo: condicional
+  variables: &id003
+  - P6_Nombre_Medicamento
+  aplica_si:
+    var: P6_Tomado_Medicinas
+    en:
+    - Ninguna vez en el último mes
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - &id004
+    doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P6_Nombre_Medicamento
+    nota: en Ninguna vez es válido 999; en las otras opciones debe aparecer el medicamento
+  - doc: DA
+    ubicacion: fila 210
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: SA_P6_MEDICAMENTO_SI
+  descripcion: 'Si P6_Tomado_Medicinas = [''Menos de una vez a la semana'', ''Una o dos veces a la semana'', ''Tres o más veces a la semana'']: P6_Nombre_Medicamento
+    diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id003
+  aplica_si:
+    var: P6_Tomado_Medicinas
+    en:
+    - Menos de una vez a la semana
+    - Una o dos veces a la semana
+    - Tres o más veces a la semana
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - *id004
+  - doc: DA
+    ubicacion: fila 210
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: SA_PROBLEMA_DOMINIO
+  descripcion: 'Qué tan problemático: cuatro opciones'
+  tipo: dominio
+  variables:
+  - P7_Problemas_Despierto
+  - P8_Problemas_Actividades
+  parametros:
+    valores:
+    - Nada problemático
+    - Sólo ligeramente problemático
+    - Ligeramente problemático
+    - Moderadamente problemático
+    - Muy problemático
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P7_Problemas_Despierto
+    nota: la guía usa 'Sólo ligeramente problemático' (DP-R06)
+  - doc: DA
+    ubicacion: fila 211
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_CALIDAD_DOMINIO
+  descripcion: 'Calidad del sueño: Muy buena, Bastante buena, Bastante mala o Muy mala'
+  tipo: dominio
+  variables:
+  - P9_Califica_Actividad
+  parametros:
+    valores:
+    - Muy buena
+    - Bastante buena
+    - Bastante mala
+    - Muy mala
+    - Bastante malo
+    - Muy malo
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P9_Califica_Actividad
+    nota: DP-R06
+  - doc: DA
+    ubicacion: fila 213
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_PAREJA_DOMINIO
+  descripcion: 'Pareja o compañero de habitación: cuatro opciones'
+  tipo: dominio
+  variables:
+  - P10_Pareja_Habitacion
+  parametros:
+    valores:
+    - No tengo pareja ni compañero/a de habitación
+    - Sí tengo, pero duerme en otra habitación
+    - Sí tengo, pero duerme en la misma habitación y distinta cama
+    - Sí tengo y duerme en la misma cama
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P10_Pareja_Habitacion
+  - doc: DA
+    ubicacion: fila 214
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_P11_DOMINIO
+  descripcion: 'Episodios observados por la pareja: cuatro opciones o 999'
+  tipo: dominio
+  variables:
+  - P11A_Ronquidos_Ruidosos
+  - P11B_Pausas_Respiratorias
+  - P11C_Sacudidas_Espasmos
+  - P11D_Episodios_Desorientacion
+  - P11E_Otros_Inconvenientes
+  parametros:
+    valores:
+    - Ninguna vez en el último mes
+    - Menos de una vez a la semana
+    - Una o dos veces a la semana
+    - Tres o más veces a la semana
+    - 999
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P11A_Ronquidos_Ruidosos
+  - doc: DA
+    ubicacion: fila 215
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_P11_NO
+  descripcion: 'Si P10_Pareja_Habitacion = [''No tengo pareja ni compañero/a de habitación'', ''Sí tengo, pero duerme en otra habitación'']: P11A_Ronquidos_Ruidosos,
+    P11B_Pausas_Respiratorias, P11C_Sacudidas_Espasmos, P11D_Episodios_Desorientacion, P11E_Otros_Inconvenientes en 999 (salto)'
+  tipo: condicional
+  variables: &id005
+  - P11A_Ronquidos_Ruidosos
+  - P11B_Pausas_Respiratorias
+  - P11C_Sacudidas_Espasmos
+  - P11D_Episodios_Desorientacion
+  - P11E_Otros_Inconvenientes
+  aplica_si:
+    var: P10_Pareja_Habitacion
+    en:
+    - No tengo pareja ni compañero/a de habitación
+    - Sí tengo, pero duerme en otra habitación
+  parametros:
+    entonces_cada:
+      en:
+      - 999
+    explicacion: pregunta saltada que no tiene 999
+  severidad: error
+  fuentes:
+  - &id006
+    doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P11A_Ronquidos_Ruidosos
+    nota: sin pareja o si duerme en otra habitación se verifica 999 de la P11A a la P11E
+  - doc: DA
+    ubicacion: fila 215
+  accion: Registrar 999 en las preguntas saltadas o corregir la respuesta de la pregunta principal.
+- id: SA_P11_SI
+  descripcion: 'Si P10_Pareja_Habitacion = [''Sí tengo, pero duerme en la misma habitación y distinta cama'', ''Sí tengo y duerme en la misma cama'']: P11A_Ronquidos_Ruidosos,
+    P11B_Pausas_Respiratorias, P11C_Sacudidas_Espasmos, P11D_Episodios_Desorientacion, P11E_Otros_Inconvenientes diligenciadas (sin 999)'
+  tipo: condicional
+  variables: *id005
+  aplica_si:
+    var: P10_Pareja_Habitacion
+    en:
+    - Sí tengo, pero duerme en la misma habitación y distinta cama
+    - Sí tengo y duerme en la misma cama
+  parametros:
+    entonces_cada:
+      todas:
+      - vacio: false
+      - negar:
+          en:
+          - 999
+          - 9999
+    explicacion: la pregunta principal es afirmativa pero el detalle está en 999 o vacío
+  severidad: error
+  fuentes:
+  - *id006
+  - doc: DA
+    ubicacion: fila 215
+  accion: Completar el detalle desde el formato o corregir la pregunta principal.
+- id: SA_EPWORTH_ITEMS_DOMINIO
+  descripcion: 'Probabilidad de quedarse dormido: cuatro opciones'
+  tipo: dominio
+  variables:
+  - P12A_Sentado_Leyendo
+  - P12B_Mirando_TV
+  - P12C_Sentado_Inactivo
+  - P12D_Pasajero_Hora_Continua
+  - P12E_Acostado_Descansando
+  - P12F_Sentado_Conversando
+  - P12G_Sentado_Trabajando
+  - P12H_En_Carro_Trancon
+  parametros:
+    valores:
+    - Nunca se queda dormido
+    - Escasa probabilidad de quedarse dormido
+    - Moderada probabilidad de quedarse dormido
+    - Alta probabilidad de quedarse dormido
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable P12A_Sentado_Leyendo
+  - doc: DA
+    ubicacion: fila 231
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_EPWORTH_SUMA
+  descripcion: EPWORTH = suma de las 8 situaciones (0 a 3 cada una)
+  tipo: funcion
+  variables:
+  - EPWORTH
+  parametros:
+    nombre: suma_puntajes
+    args:
+      destino: EPWORTH
+      items:
+      - P12A_Sentado_Leyendo
+      - P12B_Mirando_TV
+      - P12C_Sentado_Inactivo
+      - P12D_Pasajero_Hora_Continua
+      - P12E_Acostado_Descansando
+      - P12F_Sentado_Conversando
+      - P12G_Sentado_Trabajando
+      - P12H_En_Carro_Trancon
+    opciones:
+      mapa:
+        Nunca: 0
+        Escasa: 1
+        Moderada: 2
+        Alta: 3
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 5
+    nota: Nunca 0, Escasa 1, Moderada 2, Alta 3; total de 0 a 24
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_EPWORTH_CANALIZACION
+  descripcion: 'Epworth de 16 o más: el psicólogo debe notificar a la subred para canalizar'
+  tipo: revision
+  estado: revision_humana
+  variables:
+  - EPWORTH
+  aplica_si:
+    var: EPWORTH
+    cmp: '>='
+    valor: 16
+  parametros:
+    solicitud: Confirmar la notificación a la subred y la canalización al servicio de salud.
+  severidad: revision
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 5
+    nota: '16 puntos en adelante: notificar a la subred para canalización'
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_COMPONENTES_RANGO
+  descripcion: 'Componentes de Pittsburgh: entero de 0 a 3'
+  tipo: rango
+  etapa: recodificacion
+  variables: &id007
+  - Componente_1
+  - Componente_2
+  - Componente_3
+  - Componente_4
+  - Componente_5
+  - Componente_6
+  - Componente_7
+  aplica_si:
+    var: ICSP
+    vacio: false
+  parametros:
+    min: 0
+    max: 3
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: DA
+    ubicacion: fila 221
+    nota: valores 0 a 3
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_SUMA_COMPONENTES
+  descripcion: Suma_Componentes = suma de los 7 componentes
+  tipo: funcion
+  etapa: recodificacion
+  variables:
+  - Suma_Componentes
+  parametros:
+    nombre: suma_puntajes
+    args:
+      destino: Suma_Componentes
+      items: *id007
+  severidad: error
+  fuentes:
+  - doc: GR
+    ubicacion: Base calidad del sueño adultos, variable Suma_Componentes
+    nota: corresponde a la sumatoria de los componentes 1 al 7
+  - doc: IR
+    ubicacion: Anexo 4
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_ICSP_IGUAL_SUMA
+  descripcion: ICSP = Suma_Componentes (puntuación global de Pittsburgh)
+  tipo: comparacion
+  etapa: recodificacion
+  parametros:
+    izquierda:
+      var: ICSP
+    operador: ==
+    derecha:
+      var: Suma_Componentes
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 4
+    nota: puntuación global = suma de los siete componentes
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_ICSP_RANGO
+  descripcion: ICSP de 0 a 21
+  tipo: rango
+  etapa: recodificacion
+  variables:
+  - ICSP
+  parametros:
+    min: 0
+    max: 21
+    entero: true
+  severidad: error
+  fuentes:
+  - doc: IR
+    ubicacion: Anexo 4
+  - doc: DR
+    ubicacion: Preguntas, P-08
+    nota: el diccionario dice 0 a 20
+  accion: Verificar contra el formato físico y corregir en el aplicativo.
+- id: SA_TEST_CALIFICADO
+  descripcion: El test está calificado (ICSP diligenciado)
+  tipo: requerido
+  etapa: recodificacion
+  estado: provisional
+  variables:
+  - ICSP
+  severidad: alerta
+  fuentes:
+  - doc: IR
+    ubicacion: anexos 4 a 6
+    nota: la calificación la hace el profesional de psicología
+  - doc: DR
+    ubicacion: Preguntas, P-24
+    nota: mientras tanto, sin puntaje es alerta y las sumas quedan no evaluables
+  accion: Solicitar la calificación del test al profesional de psicología.

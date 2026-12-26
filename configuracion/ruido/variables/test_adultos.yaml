@@ -1,0 +1,406 @@
+# Catálogo de variables Test de sueño – adultos. Generado a partir del encabezado de la base y del diccionario DA; revisado a mano.
+variables:
+- nombre: ID_SIVIGILA
+  etiqueta: Código determinado por SDS
+  tipo: identificador
+  requerido: captura
+  fuente_diccionario: DA fila 3
+- nombre: No_Acta
+  etiqueta: Código determinado por SISS
+  tipo: identificador
+  requerido: captura
+  fuente_diccionario: DA fila 4
+- nombre: Subred
+  etiqueta: Nombre de la SISS
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 5
+- nombre: Fecha_Encuesta
+  etiqueta: Fecha de la intervención
+  tipo: fecha
+  requerido: captura
+  fuente_diccionario: DA fila 6
+- nombre: Encuestador
+  etiqueta: Persona que realiza la encuesta
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DA fila 7
+- nombre: Nombre_Encuestado
+  etiqueta: Nombre del encuestado
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DA fila 9
+- nombre: Tipo_Documento
+  etiqueta: Tipo de identificación
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 10
+- nombre: Identificación
+  etiqueta: Número de identificación
+  tipo: identificador
+  requerido: captura
+  personal: true
+  fuente_diccionario: DA fila 11
+- nombre: Ocupación
+  etiqueta: Ocupación encuestado
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DA fila 12
+- nombre: Sexo
+  etiqueta: sexo del encuestado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DA fila 13
+- nombre: Fecha_Nacimiento
+  etiqueta: Fecha de nacimiento del encuestado formato
+  tipo: fecha
+  requerido: captura
+  fuente_diccionario: DA fila 14
+- nombre: Edad
+  etiqueta: Edad del encuestado
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DA fila 15
+- nombre: Grupo_Etnico
+  etiqueta: Grupo étnico del encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 16
+- nombre: PE_Desmovilizado
+  etiqueta: Desmovilizado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DA fila 17
+- nombre: PE_Desplazado
+  etiqueta: Desplazado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DA fila 18
+- nombre: PE_Discapacitado
+  etiqueta: Discapacitado
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DA fila 19
+- nombre: PE_Migrante
+  etiqueta: Migrante
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DA fila 20
+- nombre: PE_Ninguno
+  etiqueta: No es parte de una población especial
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DA fila 21
+- nombre: Pais_Procedencia
+  etiqueta: País donde nació encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 22
+- nombre: Zona_Urbana
+  etiqueta: zona de ubicación de la unidad habitacional
+  tipo: codigo
+  requerido: captura
+  fuente_diccionario: DA fila 24
+- nombre: Dirección
+  etiqueta: nomenclatura de la unidad habitacional
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DA fila 25
+- nombre: Localidad
+  etiqueta: Localidad de residencia del encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 26
+- nombre: N_UPZ
+  etiqueta: UPZ de residencia del encuestado
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DA fila 27
+- nombre: Nombre_UPZ
+  etiqueta: UPZ de residencia del encuestado
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DA fila 28
+- nombre: Barrio
+  etiqueta: Barrio de residencia de encuestado
+  tipo: texto_libre
+  requerido: 'no'
+  fuente_diccionario: DA fila 29
+- nombre: Otro_Barrio
+  tipo: texto_libre
+  requerido: 'no'
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: Estrato
+  etiqueta: Estrato de residencia de encuestado
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DA fila 30
+- nombre: Telefono
+  etiqueta: Número de registro telefónico
+  tipo: contacto
+  requerido: captura
+  personal: true
+  fuente_diccionario: DA fila 31
+- nombre: Celular
+  etiqueta: Número de celular
+  tipo: contacto
+  requerido: captura
+  personal: true
+  fuente_diccionario: DA fila 32
+- nombre: Afiliación_SGSS
+  etiqueta: Afiliación del encuestado al SGSS
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 33
+- nombre: EAPB
+  etiqueta: EAPB del encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 34
+- nombre: Otra_EAPB
+  tipo: texto_libre
+  requerido: 'no'
+  opcional: true
+  nota: No está en el diccionario (decisión pendiente DP-R04)
+- nombre: P1_Hora_Acostar
+  etiqueta: Hora que se acuesta el encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 194
+- nombre: P2_Tiempo_Dormir
+  etiqueta: Minutos que tarda en dormir
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DA fila 195
+- nombre: P3_Hora_Despertar
+  etiqueta: Hora que se despierta el encuestado
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 196
+- nombre: P4_Horas_Dormir
+  etiqueta: Cuantas horas duerme
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DA fila 197
+- nombre: P5A_No_Dormir_Primera_Media_Hora
+  etiqueta: Problema para dormir primera media hora
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 198
+- nombre: P5B_Despertar_Media_Noche
+  etiqueta: Problema por despertar a media noche
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 199
+- nombre: P5C_Levantarse_Baño
+  etiqueta: Problema despertar para ir al baño
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 200
+- nombre: P5D_No_Respirar_Bien
+  etiqueta: Problema por no respirar bien
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 201
+- nombre: P5E_Toser_Roncar_Ruidosamente
+  etiqueta: Problema por roncar ruidosamente
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 202
+- nombre: P5F_Sentir_Frio
+  etiqueta: Problema por sentir frio
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 203
+- nombre: P5G_Sentir_Calor
+  etiqueta: Problema por sentir calor
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 204
+- nombre: P5H_Pesadillas
+  etiqueta: Problema por tener pesadillas
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 205
+- nombre: P5I_Tener_Dolores
+  etiqueta: Problema por tener dolores
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 206
+- nombre: P5J_Otras_Razones
+  etiqueta: Problema por otras razones
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 207
+- nombre: Otra_Razon_P5J
+  etiqueta: Otra razon
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DA fila 208
+- nombre: P6_Tomado_Medicinas
+  etiqueta: Toma medicinas para dormir
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 209
+- nombre: P6_Nombre_Medicamento
+  etiqueta: Nombre medicamento
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DA fila 210
+- nombre: P7_Problemas_Despierto
+  etiqueta: Problemas permanecer despierto
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 211
+- nombre: P8_Problemas_Actividades
+  etiqueta: ‘tener ánimos’, qué tantoproblema le ha traído a usted pararealizar actividades
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 212
+- nombre: P9_Califica_Actividad
+  etiqueta: Calificación por el encuestado de la calidad de sueño
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 213
+- nombre: P10_Pareja_Habitacion
+  etiqueta: Tienen pareja en la habitación
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 214
+- nombre: P11A_Ronquidos_Ruidosos
+  etiqueta: Pareja percibe ronquidos ruidosos
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 215
+- nombre: P11B_Pausas_Respiratorias
+  etiqueta: Pareja percibe pausas respiratorias
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 216
+- nombre: P11C_Sacudidas_Espasmos
+  etiqueta: Pareja percibe sacudidas o espasmo
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 217
+- nombre: P11D_Episodios_Desorientacion
+  etiqueta: Pareja percibe desorientación
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 218
+- nombre: P11E_Otros_Inconvenientes
+  etiqueta: Pareja percibe otro inconvenientes
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DA fila 219
+- nombre: Otros_Inconvenientes_P11E
+  etiqueta: Otros incovenientes
+  tipo: texto_libre
+  requerido: captura
+  fuente_diccionario: DA fila 220
+- nombre: Componente_1
+  etiqueta: Valor del componente 1
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DA fila 221
+- nombre: Componente_2
+  etiqueta: Valor del componente 2
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DA fila 222
+- nombre: Componente_3
+  etiqueta: Valor del componente 3
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DA fila 223
+- nombre: Componente_4
+  etiqueta: Valor del componente 4
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DA fila 224
+- nombre: Componente_5
+  etiqueta: Valor del componente 5
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DA fila 225
+- nombre: Componente_6
+  etiqueta: Valor del componente 6
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DA fila 226
+- nombre: Componente_7
+  etiqueta: Valor del componente 7
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DA fila 227
+- nombre: Suma_Componentes
+  etiqueta: Sumatoria de componentes
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DA fila 228
+- nombre: ICSP
+  etiqueta: Indice de calidad de sueño Pittsburgh
+  tipo: derivada
+  requerido: recodificacion
+  fuente_diccionario: DA fila 229
+- nombre: P12A_Sentado_Leyendo
+  etiqueta: posible incapacidad que puede tener el encuestado para permanecer despierto sentado leyendo
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 231
+- nombre: P12B_Mirando_TV
+  etiqueta: posible incapacidad que puede tener el encuestado para permanecer despierto mirando TV
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 232
+- nombre: P12C_Sentado_Inactivo
+  etiqueta: Posible incapacidad que puede tener el encuestado para permanecer despierto sentado inactivo
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 233
+- nombre: P12D_Pasajero_Hora_Continua
+  etiqueta: Posible incapacidad que puede tener el encuestado para permanecer despierto como pasajero en un automóvil durante una ho
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 234
+- nombre: P12E_Acostado_Descansando
+  etiqueta: Posible incapacidad que puede tener el encuestado para permanecer despierto acostado descansando
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 235
+- nombre: P12F_Sentado_Conversando
+  etiqueta: Posible incapacidad que puede tener el encuestado para permanecer despierto sentado leyendo
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 236
+- nombre: P12G_Sentado_Trabajando
+  etiqueta: Posible incapacidad que puede tener el encuestado para permanecer despierto sentado leyendo
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 237
+- nombre: P12H_En_Carro_Trancon
+  etiqueta: Posible incapacidad que puede tener el encuestado para permanecer despierto en un carro mientras se detiene en un trancó
+  tipo: categoria_texto
+  requerido: captura
+  fuente_diccionario: DA fila 238
+- nombre: EPWORTH
+  etiqueta: Calificación EPWORTH
+  tipo: entero
+  requerido: captura
+  fuente_diccionario: DA fila 239
+- nombre: Observaciones
+  etiqueta: Observaciones frente al test
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DA fila 241
+- nombre: Digitador
+  etiqueta: Nombre del digitador
+  tipo: texto_libre
+  requerido: captura
+  personal: true
+  fuente_diccionario: DA fila 193

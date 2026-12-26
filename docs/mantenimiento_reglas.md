@@ -99,4 +99,10 @@ Si una base nueva trae una columna con otro nombre, agréguela a `equivalencias/
 
 ## Otra temática
 
-El motor es genérico. Para otra temática (ruido, REM, etc.), cree `configuracion/<temática>/` con la misma estructura y cargue esa carpeta con `cargar_configuracion(ruta)`. La interfaz actual carga `aire`.
+El motor es genérico. Cada temática es una carpeta `configuracion/<temática>/` con la misma estructura y se carga con `cargar_configuracion(tematica="<temática>")`. La interfaz ofrece en la barra lateral todas las carpetas que tengan `tematica.yaml` (hoy aire y ruido).
+
+Códigos de documento de ruido: GR guía de revisión de bases de ruido (base y variable), IR instructivo 15 (anexos 4 a 7), DA/DE diccionarios de adultos y adolescentes (fila de Excel), DR diagnóstico de ruido (preguntas P-01 a P-26).
+
+**Cruce entre bases (tipo `cruce`).** Compara registros de dos poblaciones cargadas en la misma ejecución, unidos por una llave (`llave`, o `llave_base` y `llave_par`; se ignoran espacios, puntos y guiones). Modos: `par_faltante` (el registro de `base` no tiene pareja; el hallazgo va en `base`), `base_faltante` (el registro de `par` no tiene pareja), `igual` (`var_base` = `var_par`; con `fecha: true` compara fechas) y `comparacion` (`var_par` `operador` `var_base`). Va con `alcance: lote` y `poblaciones: [base, par]`. Si falta una de las dos bases, la regla no produce resultados. El hallazgo no muestra el valor de la llave.
+
+**Funciones agregadas para ruido.** `suma_puntajes` (destino = suma de ítems; `mapa` convierte la respuesta en puntos por su inicio), `puntaje_por_respuesta` (cada componente según la respuesta; `invertidos`), `conteo_minimo` (síndrome con N o más síntomas) y `horas_en_cama` (horas dormidas frente a la hora de acostarse y de despertar). En `patron`, `sobre_original: true` revisa el valor tal como está en la celda (detecta espacios al inicio o al final); en `exclusion_ninguno`, `solo_contradiccion: true` no exige marcar «Ninguno» cuando no hay opciones marcadas.

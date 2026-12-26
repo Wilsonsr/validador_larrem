@@ -1,6 +1,9 @@
-# Validador de bases LARREM – temática Aire
+# Validador de bases LARREM – temáticas Aire y Ruido
 
-Herramienta en Python y Streamlit que revisa las bases de las encuestas de vigilancia por contaminación del aire (menores de 5 años, 5 a 14 años y 60 años y más) y produce un reporte Excel con los hallazgos por registro.
+Herramienta en Python y Streamlit que revisa las bases de las encuestas de vigilancia en salud ambiental y produce un reporte Excel con los hallazgos por registro. Temáticas disponibles (se eligen en la barra lateral de la aplicación):
+
+- **Aire:** menores de 5 años, 5 a 14 años y 60 años y más.
+- **Ruido:** encuesta de percepción del ruido y test de sueño (Pittsburgh y Epworth) de adultos; encuesta de antecedentes de salud y test de somnolencia (Cleveland) de adolescentes. Al cargar juntas la encuesta y el test de una población, el validador cruza cada encuesta con su test.
 
 **Qué hace:** valida y reporta. **Qué no hace:** no modifica ni corrige las bases. Los archivos originales se leen en modo solo lectura y nunca se sobrescriben. Las correcciones se hacen en el origen (aplicativo o formato físico) y la base corregida se vuelve a validar.
 
@@ -14,7 +17,7 @@ validador_larrem/
 ├── iniciar_validador.bat        Arranque en Windows (crea el entorno la primera vez)
 ├── ejecutar_pruebas.bat         Pruebas automáticas en Windows
 ├── requirements.txt
-├── configuracion/aire/          Reglas versionadas (YAML) – lo que el equipo revisa y ajusta
+├── configuracion/aire/          Reglas versionadas (YAML) de aire – lo que el equipo revisa y ajusta
 │   ├── tematica.yaml            Documentos fuente, subredes, localidades, poblaciones
 │   ├── variables/*.yaml         Catálogo de variables por población (tipo, obligatoriedad, fuente)
 │   ├── equivalencias/*.yaml     Nombres alternativos de columnas
@@ -23,8 +26,9 @@ validador_larrem/
 │   ├── reglas/10_menores5.yaml, 20_5a14.yaml, 30_mayores60.yaml
 │   ├── reglas/90_pendientes.yaml      Reglas identificadas que aún no se ejecutan
 │   └── decisiones_pendientes.yaml     Contradicciones e insumos que debe resolver el equipo
+├── configuracion/ruido/         Misma estructura para ruido (4 poblaciones; reglas 10 a 40 y 50_cruces.yaml)
 ├── src/larrem/                  Motor (independiente de la interfaz)
-├── datos_demostracion/          Tres bases sintéticas para practicar (ningún registro es real; ver LEEME.md)
+├── datos_demostracion/          Bases sintéticas de aire (3) y ruido (4) para practicar (ningún registro es real; ver LEEME.md)
 ├── herramientas/                Línea de comandos, generadores y anonimizador de bases
 ├── tests/                       Pruebas con datos sintéticos
 ├── docs/                        Guía de uso, actualizaciones, mantenimiento de reglas, despliegue, decisiones
@@ -39,7 +43,7 @@ validador_larrem/
 
 1. Instale Python 3.10 o superior si el equipo no lo tiene (python.org, marcando *Add python.exe to PATH*). Si no tiene permisos de administrador, la instalación "solo para mí" funciona.
 2. Haga doble clic en `iniciar_validador.bat`. La primera vez crea la carpeta `.venv` e instala las dependencias (requiere internet). Si la red usa proxy, el archivo explica cómo configurarlo.
-3. Se abre el navegador con el validador. Siga los pasos: cargar las bases, confirmar la población, definir el periodo y la etapa, **Validar** y **Descargar reporte Excel**.
+3. Se abre el navegador con el validador. Elija la temática (Aire o Ruido) en la barra lateral y siga los pasos: cargar las bases, confirmar la población, definir el periodo y la etapa, **Validar** y **Descargar reporte Excel**.
 
 Cuando una versión nueva cambia `requirements.txt`, `iniciar_validador.bat` lo detecta y reinstala las librerías la próxima vez que se abre.
 
@@ -47,6 +51,7 @@ Línea de comandos (sin interfaz):
 
 ```
 .venv\Scripts\python herramientas\validar_cli.py --inicio 2026-01-01 --fin 2026-06-30 "ruta\base1.xlsx" "ruta\base2.xlsx"
+.venv\Scripts\python herramientas\validar_cli.py --tematica ruido --inicio 2026-01-01 --fin 2026-06-30 "ruta\encuesta.xlsx" "ruta\test.xlsx"
 ```
 
 ## Cómo leer el reporte
@@ -69,7 +74,7 @@ Línea de comandos (sin interfaz):
 
 **Datos personales.** Por defecto el reporte oculta los valores observados de variables marcadas como personales (nombres, identificación, dirección, teléfono, correo). El registro se ubica con la fila de Excel, el ID SIVIGILA y el acta. No se infiere el sexo a partir del nombre.
 
-## Estado de la configuración (versión 2026.11.2)
+## Estado de la configuración – aire (versión 2026.11.2)
 
 | Población | Reglas | Implementadas | Revisión humana | Provisionales | Pendientes |
 |---|---|---|---|---|---|
@@ -80,6 +85,21 @@ Línea de comandos (sin interfaz):
 (Las reglas comunes se cuentan en cada población.) El 20/10/2026 se respondieron DP-02 (12 meses = categoría 2), DP-03 (gas propano = categoría 1) y DP-06 (16 cigarrillos = severo), todas según el diccionario. Quedan **12 decisiones pendientes** (`docs/decisiones_pendientes.md`). Mientras no se respondan, los casos afectados quedan como *no evaluables* o la regla no se ejecuta; ninguna contradicción se resuelve en silencio.
 
 Todas las reglas tienen `revision_tecnica: pendiente`: fueron extraídas de los documentos por el desarrollador y deben ser aprobadas por el equipo técnico de bases de aire antes de usarse como criterio oficial.
+
+## Estado de la configuración – ruido (versión 2026.12.1, primera entrega)
+
+| Población | Reglas | Implementadas | Revisión humana | Provisionales |
+|---|---|---|---|---|
+| Encuesta adultos | 154 | 148 | 3 | 3 |
+| Test de sueño adultos | 59 | 55 | 2 | 2 |
+| Encuesta adolescentes | 150 | 145 | 2 | 3 |
+| Test de somnolencia adolescentes | 43 | 37 | 2 | 4 |
+
+Además, 13 reglas de **cruce encuesta–test** (por número de documento): test faltante (alerta), encuesta faltante (error), acta distinta (error), fecha de encuesta, sexo y fecha de nacimiento distintos (alerta) y, en adultos, horas de sueño frente a horas de permanencia en la vivienda (alerta). Se ejecutan cuando se cargan las dos bases de la población.
+
+Fuentes: guía de revisión de bases de ruido (GR), instructivo 15 (IR, anexos de calificación de Pittsburgh, Epworth y Cleveland), diccionarios de adultos y adolescentes (DA, DE) y el diagnóstico inicial (DR). El diagnóstico dejó **26 preguntas para el equipo** (`docs/decisiones_pendientes_ruido.md`, DP-R01 a DP-R26); mientras no se respondan, cada caso usa el tratamiento provisional indicado allí (columna «Mientras tanto» del diagnóstico). Los tests sin calificar se informan como alerta en la etapa de recodificación y sus sumas quedan como no evaluables. El recálculo de los componentes de Pittsburgh a partir de las horas queda para la segunda entrega.
+
+Todas las reglas de ruido tienen `revision_tecnica: pendiente` y deben ser aprobadas por el equipo técnico de ruido.
 
 ## Control de cambios
 

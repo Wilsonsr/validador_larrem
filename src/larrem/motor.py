@@ -21,7 +21,21 @@ from .reglas import (CUMPLE, IMPLEMENTACIONES, INCUMPLE, NO_APLICA, NO_EVALUABLE
                      Resultado, variables_requeridas)
 
 RAIZ_PROYECTO = Path(__file__).resolve().parents[2]
-CONFIG_AIRE = RAIZ_PROYECTO / "configuracion" / "aire"
+CONFIG_RAIZ = RAIZ_PROYECTO / "configuracion"
+CONFIG_AIRE = CONFIG_RAIZ / "aire"
+
+
+def tematicas_disponibles(raiz: str | Path | None = None) -> list[tuple[str, str, Path]]:
+    """(código, nombre, carpeta) de cada temática con tematica.yaml, aire primero."""
+    import yaml
+    out = []
+    for d in sorted(Path(raiz or CONFIG_RAIZ).iterdir()):
+        f = d / "tematica.yaml"
+        if d.is_dir() and f.exists():
+            with f.open(encoding="utf-8") as fh:
+                cab = yaml.safe_load(fh) or {}
+            out.append((cab.get("codigo", d.name), cab.get("nombre_corto") or cab.get("nombre", d.name), d))
+    return sorted(out, key=lambda t: (t[0] != "aire", t[0]))
 
 
 @dataclass
@@ -137,7 +151,9 @@ class ResultadoEjecucion:
     duracion_segundos: float = 0.0
 
 
-def cargar_configuracion(directorio: str | Path | None = None) -> Tematica:
+def cargar_configuracion(directorio: str | Path | None = None, tematica: str | None = None) -> Tematica:
+    if directorio is None and tematica:
+        directorio = next((d for c, _, d in tematicas_disponibles() if c == tematica), CONFIG_RAIZ / tematica)
     tem = cargar_tematica(directorio or CONFIG_AIRE)
     for p in tem.poblaciones:
         if not p.huella_instrumento:
@@ -302,7 +318,10 @@ def validar(tem: Tematica, archivos: list[ArchivoPreparado], parametros: Paramet
         if not r.ejecutable:
             no_ejecutadas.setdefault(r.id, (r, r.motivo_estado or ""))
             continue
-        regs_r = [g for g in todos_regs if g.poblacion in r.poblaciones and all(v in g.valores for v in r.variables)]
+        if r.tipo == "cruce":
+            regs_r = [g for g in todos_regs if g.poblacion in r.poblaciones]
+        else:
+            regs_r = [g for g in todos_regs if g.poblacion in r.poblaciones and all(v in g.valores for v in r.variables)]
         if not regs_r:
             continue
         ctx = Contexto(poblacion="lote", periodo_inicio=parametros.periodo_inicio, periodo_fin=parametros.periodo_fin,

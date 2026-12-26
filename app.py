@@ -20,13 +20,14 @@ from larrem import VERSION_MOTOR  # noqa: E402
 from larrem.cobertura import matriz_cobertura, resumen_cobertura  # noqa: E402
 from larrem.historial import (comparar, guardar_ejecucion, leer_previos_desde_ejecucion,  # noqa: E402
                               leer_previos_desde_reporte, listar_ejecuciones)
-from larrem.motor import Parametros, cargar_configuracion, indicadores, preparar_archivo, validar  # noqa: E402
+from larrem.motor import (Parametros, cargar_configuracion, indicadores, preparar_archivo,  # noqa: E402
+                          tematicas_disponibles, validar)
 from larrem.reglas import CUMPLE, INCUMPLE, NO_APLICA, NO_EVALUABLE  # noqa: E402
 from larrem.reportes import NOMBRE_ESTADO, NOMBRE_POBLACION, NOMBRE_SEVERIDAD, ORDEN_SEVERIDAD, _es_personal  # noqa: E402
 from estilo import (ICONO_SEVERIDAD, SEVERIDAD_COLOR, aplicar_estilo, encabezado, leyenda_colores,  # noqa: E402
                     paso, tarjetas)
 
-st.set_page_config(page_title="Validador LARREM – Aire", page_icon="🌬️", layout="wide")
+st.set_page_config(page_title="Validador LARREM", page_icon="🧪", layout="wide")
 aplicar_estilo()
 
 ETAPAS = {
@@ -36,16 +37,34 @@ ETAPAS = {
 }
 
 
+# Presentación de cada temática en la interfaz (la configuración vive en configuracion/<temática>/)
+PRESENTACION = {
+    "aire": ("🌬️", "Revisa las bases de menores de 5 años, 5 a 14 años y 60 años y más, y entrega el reporte y la base marcada."),
+    "ruido": ("🔊", "Revisa la encuesta de ruido y el test de sueño de adultos y de adolescentes, cruza cada encuesta "
+                    "con su test y entrega el reporte y la base marcada."),
+}
+AYUDA_CARGA = {
+    "ruido": "Cargue juntas la encuesta y el test de la misma población: así el validador cruza cada encuesta con su test "
+             "(por número de documento) y revisa acta, fecha, sexo y fecha de nacimiento.",
+}
+
+
 @st.cache_resource(show_spinner="Cargando la configuración de reglas…")
 def configuracion(huella: str):
-    return cargar_configuracion()
+    codigo = huella.split(":", 1)[0]
+    return cargar_configuracion(tematica=codigo)
 
 
-def huella_config() -> str:
+def huella_config(codigo: str) -> str:
     h = hashlib.sha256()
-    for f in sorted((RAIZ / "configuracion").rglob("*.yaml")):
+    for f in sorted((RAIZ / "configuracion" / codigo).rglob("*.yaml")):
         h.update(f.read_bytes())
-    return h.hexdigest()
+    return f"{codigo}:{h.hexdigest()}"
+
+
+def _cambio_tematica() -> None:
+    for k in ("resultado", "marcadas", "guardado"):
+        st.session_state.pop(k, None)
 
 
 @st.cache_data(show_spinner=False, max_entries=12)
@@ -73,7 +92,7 @@ def graficos_panorama(res, desc: dict[str, str]) -> None:
         st.markdown("**Hallazgos por población**")
         agg = df.groupby(["Población", "Severidad", "orden"]).size().reset_index(name="Hallazgos")
         ch = alt.Chart(agg).mark_bar(cornerRadius=3).encode(
-            y=alt.Y("Población:N", title=None, sort="-x"),
+            y=alt.Y("Población:N", title=None, sort="-x", axis=alt.Axis(labelLimit=180)),
             x=alt.X("Hallazgos:Q", stack="zero"),
             color=alt.Color("Severidad:N", scale=escala, legend=alt.Legend(orient="bottom", title=None)),
             order=alt.Order("orden:Q"),
@@ -95,14 +114,22 @@ def graficos_panorama(res, desc: dict[str, str]) -> None:
     st.caption("Pase el cursor sobre una barra para ver el detalle. Un registro puede tener varios hallazgos.")
 
 
-tem_id = huella_config()
-tem = configuracion(tem_id)
-pob_nombres = {p.codigo: p.nombre for p in tem.poblaciones}
+TEMATICAS = {codigo: (nombre if len(nombre) <= 20 else codigo.capitalize()) for codigo, nombre, _ in tematicas_disponibles()}
 
 # ---------------------------------------------------------------- barra lateral
 with st.sidebar:
-    st.markdown('<p class="lr-side-marca">🌬️ Validador LARREM</p>'
-                '<p class="lr-side-sub">Vigilancia en salud ambiental · temática aire</p>', unsafe_allow_html=True)
+    st.markdown('<p class="lr-side-marca">🧪 Validador LARREM</p>'
+                '<p class="lr-side-sub">Vigilancia en salud ambiental</p>', unsafe_allow_html=True)
+    codigo_tem = st.radio("Temática", list(TEMATICAS), format_func=lambda c: f"{PRESENTACION.get(c, ('📁',))[0]} {TEMATICAS[c]}",
+                          horizontal=True, key="tematica", on_change=_cambio_tematica)
+
+tem_id = huella_config(codigo_tem)
+tem = configuracion(tem_id)
+pob_nombres = {p.codigo: p.nombre for p in tem.poblaciones}
+icono, descripcion_tem = PRESENTACION.get(codigo_tem, ("📁", tem.nombre))
+nombre_tem = tem.nombre_corto or codigo_tem.capitalize()
+
+with st.sidebar:
     st.markdown(f'<span class="lr-badge">Configuración {tem.version_configuracion}</span>'
                 f'<span class="lr-badge">{tem.fecha_configuracion}</span>'
                 f'<span class="lr-badge">Motor {VERSION_MOTOR}</span>', unsafe_allow_html=True)
@@ -122,16 +149,17 @@ with st.sidebar:
     st.caption("Los archivos se procesan en memoria durante la sesión y no se modifican. "
                "El reporte oculta por defecto los valores de variables con datos personales.")
 
-encabezado("Validación de bases LARREM – Aire",
-           "Revisa las bases de menores de 5 años, 5 a 14 años y 60 años y más, y entrega el reporte y la base marcada.",
+encabezado(f"{icono} Validación de bases LARREM – {nombre_tem}", descripcion_tem,
            [f"Configuración {tem.version_configuracion}", f"{len(tem.reglas)} reglas", "Los originales no se modifican"])
 tab_val, tab_hist, tab_reglas = st.tabs(["📂 Validar archivos", "🕘 Historial", "📘 Reglas y decisiones"])
 
 # ---------------------------------------------------------------- validar
 with tab_val:
     paso(1, "Cargar las bases", "Uno o varios archivos Excel; el validador reconoce la población de cada uno.")
+    if codigo_tem in AYUDA_CARGA:
+        st.caption(AYUDA_CARGA[codigo_tem])
     subidos = st.file_uploader("Archivos Excel de las bases (una o varias poblaciones)", type=["xlsx", "xlsm"],
-                               accept_multiple_files=True)
+                               accept_multiple_files=True, key=f"subidos_{codigo_tem}")
     if not subidos:
         st.info("Cargue uno o más archivos .xlsx. El validador detecta la población por las columnas y el número de acta.")
     preparados = []
@@ -192,7 +220,7 @@ with tab_val:
                                       key="previo")
             previa_local = None
             if es_local():
-                hist = listar_ejecuciones()
+                hist = [h for h in listar_ejecuciones() if h.get("tematica") in (tem.codigo, tem.nombre)]
                 if hist:
                     etiquetas = {h["carpeta"]: f"{h['id_ejecucion']} · {', '.join(a['archivo'] for a in h['archivos'])[:80]}" for h in hist}
                     previa_local = st.selectbox("…o elegir una ejecución guardada", [None, *etiquetas],
@@ -399,7 +427,7 @@ with tab_hist:
     if not es_local():
         st.info("En la versión publicada el historial no se guarda en el servidor. Conserve los reportes descargados: "
                 "al subir el reporte anterior en el paso 3 se obtiene la comparación entre cortes.")
-    hist = listar_ejecuciones() if es_local() else []
+    hist = [h for h in listar_ejecuciones() if h.get("tematica") in (tem.codigo, tem.nombre)] if es_local() else []
     if es_local() and not hist:
         st.write("Aún no hay ejecuciones guardadas. Use «Guardar en el historial» después de validar.")
     if hist:

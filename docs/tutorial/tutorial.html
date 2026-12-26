@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Tutorial – Validador LARREM Aire</title>
+<title>Tutorial – Validador LARREM</title>
 <style>
   @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
   body { font-family: "Segoe UI", Arial, sans-serif; color: #1E2A44; font-size: 10pt; line-height: 1.45; }
@@ -27,16 +27,16 @@
 </head>
 <body>
 
-<h1>Validador de bases LARREM – Aire</h1>
-<div class="sub">Tutorial de instalación y uso · versión 2026.11.2 · 18 de noviembre de 2026</div>
+<h1>Validador de bases LARREM – Aire y Ruido</h1>
+<div class="sub">Tutorial de instalación y uso · versión 2026.12.1 · 26 de diciembre de 2026</div>
 
-<div class="caja">El validador revisa las bases de las encuestas de aire (menores de 5 años, 5 a 14 años y 60 años y más) y entrega un reporte en Excel y una copia de cada base con los errores marcados. <b>Nunca modifica los archivos originales.</b> Funciona en su propio equipo: las bases no salen del computador.</div>
+<div class="caja">El validador revisa las bases de las encuestas de <b>aire</b> (menores de 5 años, 5 a 14 años y 60 años y más) y de <b>ruido</b> (encuesta y test de sueño de adultos y de adolescentes) y entrega un reporte en Excel y una copia de cada base con los errores marcados. <b>Nunca modifica los archivos originales.</b> Funciona en su propio equipo: las bases no salen del computador.</div>
 
 <h2>1. Dónde descargarlo</h2>
 <ol>
 <li>Entre a <b>github.com/wilsonsr/validador_larrem/releases</b>. No necesita cuenta de GitHub.</li>
-<li>En la versión más reciente (arriba, con la etiqueta <i>Latest</i>), en <b>Assets</b>, pulse <b>validador_larrem_2026.11.2.zip</b>.</li>
-<li>El zip trae todo: el validador, este tutorial y tres <b>bases de demostración sintéticas</b> para practicar.</li>
+<li>En la versión más reciente (arriba, con la etiqueta <i>Latest</i>), en <b>Assets</b>, pulse <b>validador_larrem_2026.12.1.zip</b>.</li>
+<li>El zip trae todo: el validador, este tutorial y <b>bases de demostración sintéticas</b> para practicar (tres de aire y cuatro de ruido).</li>
 </ol>
 
 <h2>2. Qué contiene el paquete</h2>
@@ -44,8 +44,8 @@
 <tr><th style="width:38%">Archivo o carpeta</th><th>Para qué sirve</th></tr>
 <tr><td><span class="k">TUTORIAL_VALIDADOR_LARREM.pdf</span></td><td>Este documento</td></tr>
 <tr><td><span class="k">iniciar_validador.bat</span></td><td>Abre el validador (doble clic)</td></tr>
-<tr><td><span class="k">datos_demostracion\</span></td><td>Tres bases sintéticas, una por población: ningún registro corresponde a una persona</td></tr>
-<tr><td><span class="k">configuracion\aire\</span></td><td>Las reglas, el catálogo de variables y las decisiones pendientes</td></tr>
+<tr><td><span class="k">datos_demostracion\</span></td><td>Bases sintéticas de aire y de ruido: ningún registro corresponde a una persona</td></tr>
+<tr><td><span class="k">configuracion\aire\</span>, <span class="k">configuracion\ruido\</span></td><td>Las reglas, el catálogo de variables y las decisiones pendientes de cada temática</td></tr>
 <tr><td><span class="k">docs\</span></td><td>Guía de uso, actualizaciones, mantenimiento de reglas, decisiones y publicación en la nube</td></tr>
 <tr><td><span class="k">src\</span>, <span class="k">app.py</span>, <span class="k">herramientas\</span>, <span class="k">tests\</span></td><td>El programa. No es necesario abrirlos</td></tr>
 </table>
@@ -62,7 +62,7 @@
 
 <h3>4.1 Descomprimir el paquete</h3>
 <ol>
-<li>Mueva el archivo descargado (<span class="k">validador_larrem_2026.11.2.zip</span>) a una carpeta suya, por ejemplo <span class="k">Documentos</span>. Evite OneDrive y rutas muy largas.</li>
+<li>Mueva el archivo descargado (<span class="k">validador_larrem_2026.12.1.zip</span>) a una carpeta suya, por ejemplo <span class="k">Documentos</span>. Evite OneDrive y rutas muy largas.</li>
 <li>Clic derecho sobre el archivo → <b>Extraer todo…</b> → <b>Extraer</b>.</li>
 <li>Abra la carpeta <span class="k">validador_larrem</span> que se creó.</li>
 </ol>
@@ -87,13 +87,15 @@
 <p>Las siguientes veces, el doble clic abre el validador en segundos y no necesita internet.</p>
 
 <h2>5. Uso paso a paso</h2>
+<h3>5.0 Elegir la temática</h3>
+<p>En la barra lateral, en <b>Temática</b>, elija <b>Aire</b> o <b>Ruido</b>. El título, las reglas y las poblaciones cambian según la temática. Al cambiarla se limpian los archivos cargados y los resultados.</p>
 <h3>5.1 Cargar las bases</h3>
-<p>Arrastre los archivos .xlsx al recuadro <b>1. Cargar las bases</b>, o pulse <i>Browse files</i> para elegirlos. Para la primera prueba use las tres bases de la carpeta <span class="k">datos_demostracion</span>. Puede cargar una, dos o las tres poblaciones a la vez.</p>
+<p>Arrastre los archivos .xlsx al recuadro <b>1. Cargar las bases</b>, o pulse <i>Browse files</i> para elegirlos. Para la primera prueba use las bases DEMO_1 a DEMO_3 de la carpeta <span class="k">datos_demostracion</span>. En aire puede cargar una, dos o las tres poblaciones a la vez. En ruido, cargue juntas la encuesta y el test de la misma población (bases DEMO_R1 a DEMO_R4 para practicar).</p>
 <img class="img" src="img/02_poblacion.png">
 <div class="pie-img">Pantalla inicial con las tres bases de demostración cargadas. A la izquierda, la versión, el número de reglas y la leyenda de colores.</div>
 
 <h3>5.2 Confirmar la población</h3>
-<p>El validador reconoce la población por las columnas y el prefijo del acta (AR02 menores de 5, AR03 de 5 a 14, AR04 de 60 y más). Si la confianza es <b>alta</b> o <b>media</b> ya viene seleccionada. Si es <b>baja</b>, elíjala en la lista.</p>
+<p>El validador reconoce la población por las columnas y el prefijo del acta (aire: AR02 menores de 5, AR03 de 5 a 14, AR04 de 60 y más; ruido: AR05 adultos y AR06 adolescentes, compartido por la encuesta y el test). Si la confianza es <b>alta</b> o <b>media</b> ya viene seleccionada. Si es <b>baja</b>, elíjala en la lista.</p>
 
 <h3>5.3 Definir los parámetros</h3>
 <table>
@@ -109,13 +111,19 @@
 <img class="img" src="img/03_resultados.png">
 <ul>
 <li><b>Descargar reporte Excel</b>: el resumen y el detalle de todos los hallazgos.</li>
-<li><b>Menores de 5 – marcada</b>, <b>5 a 14 años – marcada</b>, <b>60 años y más – marcada</b>: una copia de cada base con los hallazgos marcados, para corregir.</li>
+<li><b>Menores de 5 – marcada</b>, <b>5 a 14 años – marcada</b>, <b>60 años y más – marcada</b> (en ruido, <b>Encuesta adultos – marcada</b>, <b>Test sueño adultos – marcada</b>, etc.): una copia de cada base con los hallazgos marcados, para corregir.</li>
 <li><b>Guardar en el historial</b>: guarda la ejecución en <span class="k">resultados\ejecuciones\</span> para compararla después.</li>
 </ul>
 
 <h3>5.5 Panorama y pestañas</h3>
 <p>Debajo de los botones, la pestaña <b>Panorama</b> muestra los hallazgos por población y las reglas con más hallazgos; al pasar el cursor por una barra se ve la descripción de la regla. Las demás pestañas permiten filtrar los hallazgos, ver el resultado por regla, los no evaluables, la estructura de cada archivo y la comparación con el corte anterior.</p>
 <img class="img" src="img/04_panorama.png">
+
+<h3>5.6 Ruido: encuesta, test y cruce</h3>
+<p>En ruido hay cuatro bases: encuesta de ruido y test de sueño (Pittsburgh y Epworth) de adultos, y encuesta y test de somnolencia (Cleveland) de adolescentes. Cuando se cargan juntas la encuesta y el test de una población, el validador busca el test de cada persona por número de documento y avisa si falta el test o la encuesta, o si el acta, la fecha, el sexo o la fecha de nacimiento no coinciden. Las reglas de cruce empiezan por <b>XA_</b> (adultos) y <b>XE_</b> (adolescentes).</p>
+<p>Los puntajes de los tests se revisan en la etapa <b>Recodificación</b>: un test sin calificar sale como alerta y sus sumas como no evaluables. Epworth de 16 o más y Cleveland mayor de 40 salen como revisión humana, para confirmar la canalización.</p>
+<img class="img" src="img/05_ruido.png">
+<div class="pie-img">Resultados con las cuatro bases de demostración de ruido.</div>
 
 <h2>6. Cómo leer los resultados</h2>
 <h3>6.1 Severidades</h3>
@@ -199,6 +207,6 @@
 </ul>
 </div>
 
-<p class="pie">Las reglas son una propuesta en revisión por el equipo técnico de bases de aire. Las decisiones pendientes están en la hoja H_Decisiones del reporte y en <span class="k">docs\decisiones_pendientes.md</span>.</p>
+<p class="pie">Las reglas son una propuesta en revisión por los equipos técnicos de aire y de ruido. Las decisiones pendientes están en la hoja H_Decisiones del reporte y en <span class="k">docs\decisiones_pendientes.md</span> (aire) y <span class="k">docs\decisiones_pendientes_ruido.md</span> (ruido).</p>
 </body>
 </html>

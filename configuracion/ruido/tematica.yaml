@@ -4,7 +4,7 @@
 codigo: ruido
 nombre: Vigilancia en salud ambiental – Temática RUIDO (LARREM)
 nombre_corto: Ruido
-version_configuracion: 2026.12.1
+version_configuracion: 2026.12.2
 fecha_configuracion: '2026-12-26'
 documentos:
 - codigo: GR

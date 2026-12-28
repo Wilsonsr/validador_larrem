@@ -2,6 +2,15 @@
 
 Cada versión se identifica con `año.mes.número`. Es el valor de `version_configuracion` en el `tematica.yaml` de la temática que cambió: cada temática lleva su propia versión y la publicación toma la más reciente. El detalle de cada solicitud está en `docs/registro_solicitudes.csv`.
 
+## 2026.12.2 – 26 de diciembre de 2026
+
+Resumen del cruce y base cruzada (SOL-028). No cambia ninguna regla.
+
+- Al cargar juntas la encuesta y el test, la aplicación muestra cuántas encuestas y tests hay, cuántas quedaron emparejadas (y la cobertura), cuántas encuestas no tienen test, cuántos tests no tienen encuesta y cuántas parejas tienen acta o fecha distinta, en total, en el periodo esperado y por mes.
+- Nuevo botón **Base cruzada**: la encuesta completa con las columnas de control `Tiene_Test`, `Fila_Test`, `No_Acta_Test`, `Acta_Coincide`, `Fecha_Test` y `Fecha_Coincide`, seguidas de las columnas propias del test con el prefijo `TS_` (como los archivos _CRUCE que se hacían a mano). Trae también una hoja de resumen y las listas de encuestas sin test y tests sin encuesta (fila, ID, acta, fecha y subred). Los valores son fijos, no fórmulas.
+- El reporte Excel tiene una hoja nueva, `J_Cruce`, con el resumen (sin datos personales).
+- `validar_cli.py --marcar` guarda también la base cruzada e imprime el resumen del cruce.
+
 ## 2026.12.1 – 26 de diciembre de 2026
 
 Nueva temática **ruido** (primera entrega, SOL-027). Las reglas de aire no cambian (aire sigue en 2026.11.2).

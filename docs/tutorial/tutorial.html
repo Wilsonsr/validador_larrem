@@ -28,14 +28,14 @@
 <body>
 
 <h1>Validador de bases LARREM – Aire y Ruido</h1>
-<div class="sub">Tutorial de instalación y uso · versión 2026.12.1 · 26 de diciembre de 2026</div>
+<div class="sub">Tutorial de instalación y uso · versión 2026.12.2 · 26 de diciembre de 2026</div>
 
 <div class="caja">El validador revisa las bases de las encuestas de <b>aire</b> (menores de 5 años, 5 a 14 años y 60 años y más) y de <b>ruido</b> (encuesta y test de sueño de adultos y de adolescentes) y entrega un reporte en Excel y una copia de cada base con los errores marcados. <b>Nunca modifica los archivos originales.</b> Funciona en su propio equipo: las bases no salen del computador.</div>
 
 <h2>1. Dónde descargarlo</h2>
 <ol>
 <li>Entre a <b>github.com/wilsonsr/validador_larrem/releases</b>. No necesita cuenta de GitHub.</li>
-<li>En la versión más reciente (arriba, con la etiqueta <i>Latest</i>), en <b>Assets</b>, pulse <b>validador_larrem_2026.12.1.zip</b>.</li>
+<li>En la versión más reciente (arriba, con la etiqueta <i>Latest</i>), en <b>Assets</b>, pulse <b>validador_larrem_2026.12.2.zip</b>.</li>
 <li>El zip trae todo: el validador, este tutorial y <b>bases de demostración sintéticas</b> para practicar (tres de aire y cuatro de ruido).</li>
 </ol>
 
@@ -62,7 +62,7 @@
 
 <h3>4.1 Descomprimir el paquete</h3>
 <ol>
-<li>Mueva el archivo descargado (<span class="k">validador_larrem_2026.12.1.zip</span>) a una carpeta suya, por ejemplo <span class="k">Documentos</span>. Evite OneDrive y rutas muy largas.</li>
+<li>Mueva el archivo descargado (<span class="k">validador_larrem_2026.12.2.zip</span>) a una carpeta suya, por ejemplo <span class="k">Documentos</span>. Evite OneDrive y rutas muy largas.</li>
 <li>Clic derecho sobre el archivo → <b>Extraer todo…</b> → <b>Extraer</b>.</li>
 <li>Abra la carpeta <span class="k">validador_larrem</span> que se creó.</li>
 </ol>
@@ -121,6 +121,7 @@
 
 <h3>5.6 Ruido: encuesta, test y cruce</h3>
 <p>En ruido hay cuatro bases: encuesta de ruido y test de sueño (Pittsburgh y Epworth) de adultos, y encuesta y test de somnolencia (Cleveland) de adolescentes. Cuando se cargan juntas la encuesta y el test de una población, el validador busca el test de cada persona por número de documento y avisa si falta el test o la encuesta, o si el acta, la fecha, el sexo o la fecha de nacimiento no coinciden. Las reglas de cruce empiezan por <b>XA_</b> (adultos) y <b>XE_</b> (adolescentes).</p>
+<p>En los resultados, el recuadro <b>Cruce encuesta–test</b> muestra cuántas encuestas quedaron emparejadas con su test, cuántas no tienen test, cuántos tests no tienen encuesta y cuántas parejas tienen acta o fecha distinta (también por mes). El botón <b>Base cruzada</b> descarga la encuesta con las columnas <i>Tiene_Test</i>, <i>Fila_Test</i>, <i>No_Acta_Test</i>, <i>Acta_Coincide</i>, <i>Fecha_Test</i> y <i>Fecha_Coincide</i>, seguidas de las columnas del test con prefijo <b>TS_</b>. Contiene datos personales: trátela con reserva.</p>
 <p>Los puntajes de los tests se revisan en la etapa <b>Recodificación</b>: un test sin calificar sale como alerta y sus sumas como no evaluables. Epworth de 16 o más y Cleveland mayor de 40 salen como revisión humana, para confirmar la canalización.</p>
 <img class="img" src="img/05_ruido.png">
 <div class="pie-img">Resultados con las cuatro bases de demostración de ruido.</div>

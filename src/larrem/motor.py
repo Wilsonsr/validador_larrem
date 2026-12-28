@@ -149,6 +149,7 @@ class ResultadoEjecucion:
     avisos: list[str]
     tem: Tematica
     duracion_segundos: float = 0.0
+    cruces: list = field(default_factory=list)  # ResumenCruce por pareja de bases (p. ej. encuesta y test)
 
 
 def cargar_configuracion(directorio: str | Path | None = None, tematica: str | None = None) -> Tematica:
@@ -331,13 +332,15 @@ def validar(tem: Tematica, archivos: list[ArchivoPreparado], parametros: Paramet
         resumen_lote.append(ResumenRegla(r, ", ".join(sorted({g.poblacion for g in regs_r})), "(lote)", conteos, motivos, []))
 
     _numerar_ocurrencias(hallazgos)
+    from .cruce import calcular_cruces
+    cruces = calcular_cruces(tem, todos_regs, (parametros.periodo_inicio, parametros.periodo_fin))
     return ResultadoEjecucion(
         id_ejecucion=id_ej, fecha_hora=ahora, version_motor=VERSION_MOTOR, tematica=tem.codigo,
         version_configuracion=tem.version_configuracion, huella_reglas=tem.huella_reglas, parametros=parametros,
         archivos=resultados, hallazgos=hallazgos, no_evaluables=noev,
         reglas_no_ejecutadas=[v for k, v in no_ejecutadas.items() if any(p in pobs_lote for p in v[0].poblaciones)],
         resumen_lote=resumen_lote, avisos=avisos, tem=tem,
-        duracion_segundos=round(time.perf_counter() - t0, 2),
+        duracion_segundos=round(time.perf_counter() - t0, 2), cruces=cruces,
     )
 
 

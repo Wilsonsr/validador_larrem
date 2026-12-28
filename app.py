@@ -63,7 +63,7 @@ def huella_config(codigo: str) -> str:
 
 
 def _cambio_tematica() -> None:
-    for k in ("resultado", "marcadas", "guardado"):
+    for k in ("resultado", "marcadas", "cruzadas", "guardado"):
         st.session_state.pop(k, None)
 
 
@@ -251,6 +251,8 @@ with tab_val:
                 from larrem.reportes import generar_reporte
                 xlsx = generar_reporte(res, comp, ocultar_datos_personales=ocultar)
                 marcadas = generar_bases_marcadas(res, listos)
+                from larrem.cruce import generar_bases_cruzadas
+                st.session_state["cruzadas"] = generar_bases_cruzadas(res, listos)
                 st.session_state["resultado"] = (res, comp, xlsx, ocultar)
                 st.session_state["marcadas"] = marcadas
                 st.session_state["guardado"] = None
@@ -304,6 +306,37 @@ with tab_val:
                     cols_m[k % len(cols_m)].download_button(
                         f"⬇  {pob} – marcada", contenido, nombre, key=f"marcada_{k}", width="stretch", help=nombre,
                         mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+        cruzadas = st.session_state.get("cruzadas") or {}
+        if res.cruces:
+            from larrem.cruce import nombre_base_cruzada
+            with st.container(border=True):
+                st.markdown("**🔗 Cruce encuesta–test**")
+                st.caption("Cada encuesta se busca en el test por número de documento (sin espacios, puntos ni guiones). "
+                           "Los casos sin pareja y las diferencias de acta o fecha también salen como hallazgos (reglas X…).")
+                for k, rc in enumerate(res.cruces):
+                    st.markdown(f"*{rc.nombre_base} y {rc.nombre_par}*")
+                    c = st.columns(6)
+                    c[0].metric("Encuestas", _n(rc.registros_base))
+                    c[1].metric("Tests", _n(rc.registros_par))
+                    cob = f" ({rc.cobertura:.1%})".replace(".", ",") if rc.cobertura is not None else ""
+                    c[2].metric(f"Emparejadas{cob}", _n(rc.con_par))
+                    c[3].metric("Encuestas sin test", _n(rc.sin_par))
+                    c[4].metric("Tests sin encuesta", _n(rc.par_sin_base))
+                    c[5].metric("Acta / fecha distinta", f"{rc.acta_distinta} / {rc.fecha_distinta}")
+                    if rc.en_periodo is not None:
+                        st.caption(f"En el periodo esperado: {_n(rc.en_periodo)} encuestas, {_n(rc.en_periodo_con_par)} con test.")
+                    with st.expander("Por mes de encuesta"):
+                        st.dataframe(pd.DataFrame([{"Mes": m, "Encuestas": n, "Con test": con, "Sin test": sin,
+                                                    "Cobertura": (con / n if n else None)} for m, n, con, sin in rc.por_mes]),
+                                     hide_index=True, width="stretch",
+                                     column_config={"Cobertura": st.column_config.NumberColumn(format="percent")})
+                    nombre = nombre_base_cruzada(rc)
+                    if nombre in cruzadas:
+                        st.download_button(f"⬇  Base cruzada – {rc.nombre_base}", cruzadas[nombre], nombre, key=f"cruzada_{k}",
+                                           help="La encuesta con columnas de control (Tiene_Test, Acta_Coincide, Fecha_Coincide…) "
+                                                "y las columnas del test con prefijo TS_. Contiene datos personales.",
+                                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
         personales = {p.codigo: {v.nombre for v in p.variables if v.personal} for p in tem.poblaciones}
         desc = {r.id: r.descripcion for r in tem.reglas}

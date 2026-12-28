@@ -34,7 +34,7 @@ def main() -> int:
     ap.add_argument("--anterior", type=Path, help="carpeta de una ejecución guardada o reporte .xlsx anterior")
     ap.add_argument("--mostrar-datos-personales", action="store_true")
     ap.add_argument("--marcar", action="store_true",
-                    help="genera también una copia de cada base con los errores y alertas marcados")
+                    help="genera también una copia de cada base con los errores y alertas marcados y, si hay cruce, la base cruzada")
     ap.add_argument("--salida", type=Path, help="carpeta del historial (por defecto resultados/ejecuciones)")
     a = ap.parse_args()
 
@@ -63,6 +63,11 @@ def main() -> int:
         for nombre, contenido in generar_bases_marcadas(res, preparados).items():
             (destino / nombre).write_bytes(contenido)
             print(f"Base marcada: {destino / nombre}")
+        if res.cruces:
+            from larrem.cruce import generar_bases_cruzadas
+            for nombre, contenido in generar_bases_cruzadas(res, preparados).items():
+                (destino / nombre).write_bytes(contenido)
+                print(f"Base cruzada: {destino / nombre}")
     ind = indicadores(res)
     print(f"\nEjecución {res.id_ejecucion} ({res.duracion_segundos} s) → {carpeta}")
     print(f"Registros: {ind['registros']} · hallazgos: {ind['hallazgos_total']} "
@@ -70,6 +75,10 @@ def main() -> int:
     for s, n in sorted(ind["hallazgos_por_severidad"].items()):
         print(f"  {s}: {n} hallazgos, {ind['registros_por_severidad'][s]} registros")
     print(f"No evaluables: {ind['resultados_no_evaluables']} · reglas no ejecutadas: {ind['reglas_no_ejecutadas']}")
+    for rc in res.cruces:
+        print(f"Cruce {rc.nombre_base} y {rc.nombre_par}: {rc.con_par} de {rc.registros_base} emparejados, "
+              f"{rc.sin_par} sin pareja, {rc.par_sin_base} de la otra base sin pareja, "
+              f"{rc.acta_distinta} con acta distinta, {rc.fecha_distinta} con fecha distinta")
     if comp:
         print("Comparación:", comp.resumen())
         for av in comp.avisos:

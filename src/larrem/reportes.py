@@ -123,7 +123,27 @@ def generar_reporte(res: ResultadoEjecucion, comparacion: Comparacion | None = N
     _hoja_decisiones(L, res)
     if comparacion is not None:
         _hoja_comparacion(L, res, comparacion)
+    if getattr(res, "cruces", None):
+        _hoja_cruce(L, res)
     return L.cerrar()
+
+
+def _hoja_cruce(L: _Libro, res: ResultadoEjecucion) -> None:
+    """Resumen del emparejamiento entre bases (p. ej. encuesta y test). Sin datos personales."""
+    from .cruce import _nombre_mes
+    ws = L.wb.add_worksheet("J_Cruce")
+    ws.write(0, 0, "Cruce entre bases de la misma persona", L.titulo)
+    ws.write(1, 0, "Los registros sin pareja y las diferencias de acta o fecha están en B_Hallazgos (reglas X…). "
+                   "La base cruzada completa se descarga aparte desde la aplicación.", L.nota)
+    f = 3
+    for rc in res.cruces:
+        ws.write(f, 0, f"{rc.nombre_base} y {rc.nombre_par} (llave: {rc.llave_base})", L.sub)
+        datos = [[k, v] for k, v in rc.indicadores()]
+        f = L.tabla(ws, f + 1, [("Indicador", 58), ("Cantidad", 16)], datos,
+                    formatos={1: lambda v: L.pct if isinstance(v, float) else L.celda_corta}, filtro=False)
+        meses = [[_nombre_mes(m), n, con, sin, (con / n if n else 0)] for m, n, con, sin in rc.por_mes]
+        f = L.tabla(ws, f, [("Mes de encuesta", 58), ("Registros", 16), ("Emparejados", 16), ("Sin pareja", 16),
+                            ("Cobertura", 16)], meses, formatos={4: L.pct}, filtro=False) + 1
 
 
 def _hoja_resumen(L: _Libro, res: ResultadoEjecucion, ind: dict, comp: Comparacion | None) -> None:

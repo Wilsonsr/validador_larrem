@@ -174,3 +174,46 @@ def test_validacion_lote_ruido_con_cruce(ruido):
     reglas = {h.regla for h in res.hallazgos}
     assert "XA_ACTA" in reglas
     assert "XA_TEST_FALTANTE" not in reglas and "XA_ENCUESTA_FALTANTE" not in reglas
+
+
+# ---------------------------------------------------------------- resumen y base cruzada
+def test_resumen_y_base_cruzada(ruido):
+    import io
+
+    import openpyxl
+
+    from larrem.cruce import generar_bases_cruzadas
+    from larrem.reportes import generar_reporte
+    cab_e, cab_t = _cabecera(ruido, "enc_adultos"), _cabecera(ruido, "test_adultos")
+
+    def fila(cab, **v):
+        f = [None] * len(cab)
+        for k, x in v.items():
+            f[cab.index(k)] = x
+        return f
+    enc = [fila(cab_e, ID_SIVIGILA=1, No_Acta="AR05E000001", Identificación="11", Fecha_Encuesta="2026-03-01"),
+           fila(cab_e, ID_SIVIGILA=2, No_Acta="AR05E000002", Identificación="22", Fecha_Encuesta="2026-03-02"),
+           fila(cab_e, ID_SIVIGILA=3, No_Acta="AR05E000003", Identificación="33", Fecha_Encuesta="2026-04-02")]
+    tst = [fila(cab_t, ID_SIVIGILA=9, No_Acta="AR05E000001", Identificación="1.1", Fecha_Encuesta="2026-03-01", EPWORTH=4),
+           fila(cab_t, ID_SIVIGILA=8, No_Acta="AR05E000009", Identificación="22", Fecha_Encuesta="2026-03-05", EPWORTH=7),
+           fila(cab_t, ID_SIVIGILA=7, No_Acta="AR05E000007", Identificación="44", Fecha_Encuesta="2026-03-05")]
+    aps = [preparar_archivo(ruido, libro_sintetico(cab_e, enc), "e.xlsx"), preparar_archivo(ruido, libro_sintetico(cab_t, tst), "t.xlsx")]
+    res = validar(ruido, aps, Parametros(etapa="captura"))
+    assert len(res.cruces) == 1
+    rc = res.cruces[0]
+    assert (rc.registros_base, rc.registros_par, rc.con_par, rc.sin_par, rc.par_sin_base) == (3, 3, 2, 1, 1)
+    assert (rc.acta_distinta, rc.fecha_distinta) == (1, 1)
+    assert [m[0] for m in rc.por_mes] == ["2026-03", "2026-04"]
+    out = generar_bases_cruzadas(res, aps)
+    wb = openpyxl.load_workbook(io.BytesIO(out["e_CRUZADA.xlsx"]))
+    ws = wb.worksheets[1]
+    h = [c.value for c in ws[1]]
+    assert "Tiene_Test" in h and "Acta_Coincide" in h and "TS_EPWORTH" in h
+    assert "TS_Identificación" not in h  # columnas comunes no se repiten
+    col = {n: i for i, n in enumerate(h)}
+    filas = list(ws.iter_rows(min_row=2, values_only=True))
+    assert [f[col["Tiene_Test"]] for f in filas] == ["Sí", "Sí", "No"]
+    assert [f[col["TS_EPWORTH"]] for f in filas] == [4, 7, None]
+    assert filas[1][col["Acta_Coincide"]] == "No"
+    rep = openpyxl.load_workbook(io.BytesIO(generar_reporte(res)))
+    assert "J_Cruce" in rep.sheetnames

@@ -67,6 +67,7 @@ Línea de comandos (sin interfaz):
 | G_Cobertura | Qué variables tienen reglas de contenido, cuáles solo de obligatoriedad y cuáles solo reglas pendientes |
 | H_Decisiones | Cuestionario de decisiones pendientes para el equipo técnico |
 | I_Comparacion | Si se cargó un reporte anterior: nuevos, persistentes y resueltos |
+| J_Cruce | Ruido, si se cargaron encuesta y test: emparejadas, sin pareja, acta o fecha distinta, por mes |
 
 **Base marcada.** Además del reporte, el validador entrega una copia de cada base (`<nombre>_MARCADA.xlsx`) con las celdas con error en rojo, con alerta en amarillo y con revisión humana en azul, un comentario en cada celda (regla, valor esperado, explicación y acción) y cuatro columnas de resumen al final de cada fila para filtrar. Los registros quedan en las mismas filas que en el original. La revisión humana no suma en la columna de hallazgos: se lista en la última columna. Es una copia nueva: el archivo original no se modifica. Contiene todos los datos de la base, así que se trata con la misma reserva. En línea de comandos se pide con `--marcar`.
 
@@ -86,7 +87,7 @@ Línea de comandos (sin interfaz):
 
 Todas las reglas tienen `revision_tecnica: pendiente`: fueron extraídas de los documentos por el desarrollador y deben ser aprobadas por el equipo técnico de bases de aire antes de usarse como criterio oficial.
 
-## Estado de la configuración – ruido (versión 2026.12.1, primera entrega)
+## Estado de la configuración – ruido (versión 2026.12.2, primera entrega)
 
 | Población | Reglas | Implementadas | Revisión humana | Provisionales |
 |---|---|---|---|---|
@@ -95,7 +96,7 @@ Todas las reglas tienen `revision_tecnica: pendiente`: fueron extraídas de los 
 | Encuesta adolescentes | 150 | 145 | 2 | 3 |
 | Test de somnolencia adolescentes | 43 | 37 | 2 | 4 |
 
-Además, 13 reglas de **cruce encuesta–test** (por número de documento): test faltante (alerta), encuesta faltante (error), acta distinta (error), fecha de encuesta, sexo y fecha de nacimiento distintos (alerta) y, en adultos, horas de sueño frente a horas de permanencia en la vivienda (alerta). Se ejecutan cuando se cargan las dos bases de la población.
+Además, 13 reglas de **cruce encuesta–test** (por número de documento): test faltante (alerta), encuesta faltante (error), acta distinta (error), fecha de encuesta, sexo y fecha de nacimiento distintos (alerta) y, en adultos, horas de sueño frente a horas de permanencia en la vivienda (alerta). Se ejecutan cuando se cargan las dos bases de la población. La aplicación muestra además el resumen del cruce (emparejadas, sin test, tests sin encuesta, acta o fecha distinta, por mes) y permite descargar la **base cruzada**: la encuesta con columnas de control (`Tiene_Test`, `Acta_Coincide`, `Fecha_Coincide`…) y las columnas del test con prefijo `TS_`. El resumen también va en la hoja `J_Cruce` del reporte.
 
 Fuentes: guía de revisión de bases de ruido (GR), instructivo 15 (IR, anexos de calificación de Pittsburgh, Epworth y Cleveland), diccionarios de adultos y adolescentes (DA, DE) y el diagnóstico inicial (DR). El diagnóstico dejó **26 preguntas para el equipo** (`docs/decisiones_pendientes_ruido.md`, DP-R01 a DP-R26); mientras no se respondan, cada caso usa el tratamiento provisional indicado allí (columna «Mientras tanto» del diagnóstico). Los tests sin calificar se informan como alerta en la etapa de recodificación y sus sumas quedan como no evaluables. El recálculo de los componentes de Pittsburgh a partir de las horas queda para la segunda entrega.
 

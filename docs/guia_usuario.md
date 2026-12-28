@@ -5,7 +5,7 @@
 - Use los archivos tal como llegan de la subred o del aplicativo. No es necesario quitar filas ni columnas. El validador busca la fila de encabezados, ignora filas vacías y se detiene cuando el rango declarado de la hoja es mucho mayor que el contenido real (lo informa como aviso).
 - Elija primero la temática (Aire o Ruido) en la barra lateral. Al cambiarla se limpian los archivos cargados y los resultados.
 - Aire: puede cargar una, dos o las tres poblaciones a la vez. Al cargarlas juntas también se ejecutan los cruces entre archivos (ID, acta e identificación repetidos entre poblaciones).
-- Ruido: cargue juntas la encuesta y el test de la misma población (adultos: encuesta AR05 y test de sueño; adolescentes: encuesta AR06 y test de somnolencia). Así se cruza cada encuesta con su test por número de documento: test o encuesta faltante, acta, fecha, sexo y fecha de nacimiento distintos.
+- Ruido: cargue juntas la encuesta y el test de la misma población (adultos: encuesta AR05 y test de sueño; adolescentes: encuesta AR06 y test de somnolencia). Así se cruza cada encuesta con su test por número de documento: test o encuesta faltante, acta, fecha, sexo y fecha de nacimiento distintos. En los resultados aparece el recuadro **Cruce encuesta–test** con los conteos (también por mes) y el botón **Base cruzada**, que descarga la encuesta con las columnas de control y las del test (prefijo `TS_`).
 
 ## Paso a paso
 
